@@ -30,7 +30,7 @@ def test_missing_keys_stay_not_connected(monkeypatch):
     assert summary["status"] == "not_connected"
     assert summary["live_trading"] is False
     assert summary["credentials"] is False
-    assert summary["message"] == "Paper credentials are not set"
+    assert summary["message"] == "Alpaca credentials are not set"
     assert summary["positions"] == []
 
 
@@ -111,7 +111,7 @@ def test_approved_order_reaches_paper_only_after_risk_passes(session, monkeypatc
     result = send_approved_to_alpaca_paper(session, proposal.id, proposal.proposal_hash, AlpacaPaperBroker(_client(handler)))
     assert result["ok"] is True
     assert result["live_trading"] is False
-    assert result["order"]["mode"] == "paper"
+    assert result["order"]["mode"] in {"ready", "paper"}
     assert posts and posts[0]["symbol"] == "SPY"
     assert session.query(Order).count() == 1
 

@@ -44,7 +44,7 @@ export function Strategies({ onOpenApprovals }: { onOpenApprovals: () => void })
       </header>
       <p className="muted">A strategy writes a signal. It never places an order.</p>
       <ErrorBanner message={error} />
-      {rows.length === 0 && !error && <EmptyState title="No strategies" detail="The versioned library has not been seeded." />}
+      {rows.length === 0 && !error && <EmptyState title="No strategies" detail="No strategy versions are available from the API yet." />}
       {note && <p className="receipt">{note}</p>}
       <div className="stack">
         {rows.map((row) => (

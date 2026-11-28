@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { api, PaperOrder } from "../api";
 import { EmptyState, ErrorBanner } from "../components/States";
 import { useVisibleInterval } from "../hooks/useVisibleInterval";
@@ -8,7 +8,7 @@ export function Orders() {
   const [rows, setRows] = useState<PaperOrder[]>([]);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
+  async function load() {
     try {
       const payload = await api.orders();
       setRows(payload.orders);
@@ -16,18 +16,18 @@ export function Orders() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Orders failed");
     }
-  }, []);
+  }
 
   useVisibleInterval(() => {
     void load();
-  }, 10_000);
+  }, 12_000);
 
   return (
     <section>
       <div className="page-head">
         <div>
           <h1>Orders</h1>
-          <p>Fills land here only after an approved proposal. Live venues stay off.</p>
+          <p>Fills after human approval. A signal never places an order.</p>
         </div>
       </div>
       <ErrorBanner message={error} />
@@ -35,7 +35,7 @@ export function Orders() {
         {rows.length === 0 && (
           <EmptyState title="No orders" detail="Approving a proposal is the only way an order is created." />
         )}
-        {rows.length > 0 && (
+        {rows.length > 0 ? (
           <table>
             <thead>
               <tr>
@@ -66,7 +66,7 @@ export function Orders() {
               ))}
             </tbody>
           </table>
-        )}
+        ) : null}
       </section>
     </section>
   );

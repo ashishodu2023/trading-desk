@@ -1,5 +1,6 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { api, Dashboard, Position } from "../api";
+import { cashLabel, connectHint, equityLabel, hasLiveBalances, pnlLabel } from "../balances";
 import { Tick } from "../components/Tick";
 import { EmptyState, ErrorBanner } from "../components/States";
 import { useVisibleInterval } from "../hooks/useVisibleInterval";
@@ -11,52 +12,59 @@ export function Positions() {
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
 
-  const load = useCallback(async () => {
+  async function load() {
     try {
       const payload = await api.positions();
       setRows(payload.positions);
       setAccount(payload.account);
       setError("");
-      setLoaded(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Positions failed");
+    } finally {
       setLoaded(true);
     }
-  }, []);
+  }
 
   useVisibleInterval(() => {
     void load();
   }, 12_000);
+
+  const live = hasLiveBalances(account);
+  const hint = connectHint(account);
 
   return (
     <section>
       <div className="page-head">
         <div>
           <h1>Portfolio</h1>
-          <p>Same local book as the dashboard, marked on the shared delayed quote.</p>
+          <p>
+            {live
+              ? "Broker balances and marks from the connected account."
+              : "Connect a broker to load real equity and cash. Until then balances stay blank."}
+          </p>
         </div>
       </div>
       <ErrorBanner message={error} />
       <div className="grid">
         <article className="card">
           <span className="label">Account equity</span>
-          <strong><Tick value={account ? money(account.equity) : "—"} /></strong>
+          <strong><Tick value={equityLabel(account)} /></strong>
+          {!live && <p className="note">{hint}</p>}
         </article>
         <article className="card">
           <span className="label">Cash</span>
-          <strong><Tick value={account ? money(account.cash) : "—"} /></strong>
+          <strong><Tick value={cashLabel(account)} /></strong>
+          {!live && <p className="note">{hint}</p>}
         </article>
         <article className="card">
-          <span className="label">Today P&L</span>
-          <strong className={account ? pnlClass(account.today_pnl) : ""}>
-            <Tick value={account ? signed(account.today_pnl) : "—"} />
+          <span className="label">Today P&amp;L</span>
+          <strong className={live && account?.today_pnl ? pnlClass(account.today_pnl) : ""}>
+            <Tick value={pnlLabel(account)} />
           </strong>
         </article>
       </div>
       <section className="panel table-wrap">
-        {loaded && rows.length === 0 && (
-          <EmptyState title="No open positions" detail="The book is flat. Cash is still the whole account." />
-        )}
+        {loaded && rows.length === 0 && <EmptyState title="No open positions" detail="The book is flat." />}
         {!loaded && !error && <EmptyState title="Loading portfolio" detail="Reading open positions." />}
         {rows.length > 0 && (
           <table>

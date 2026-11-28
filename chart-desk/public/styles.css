@@ -237,6 +237,23 @@ canvas {
   }
 }
 
+.site-footer {
+  margin: 16px 24px 28px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+}
+
+.site-footer a {
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+}
+
+.site-footer a:hover {
+  color: #ff6b00;
+}
+
 @media (max-width: 640px) {
   .top {
     flex-direction: column;

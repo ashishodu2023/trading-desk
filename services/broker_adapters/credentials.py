@@ -104,15 +104,14 @@ def credential_status(broker_id: str) -> dict[str, Any]:
 
 
 def apply_alpaca_env() -> None:
-    """Expose saved Alpaca paper keys to the process env used by alpaca_paper."""
+    """Expose saved Alpaca keys to the process env used by the Alpaca adapter and data feed."""
     row = _read_store().get("alpaca") or {}
-    if row.get("api_key") and not os.environ.get("ALPACA_API_KEY"):
+    if row.get("api_key"):
         os.environ["ALPACA_API_KEY"] = str(row["api_key"])
-    if row.get("api_secret") and not os.environ.get("ALPACA_SECRET_KEY"):
+    if row.get("api_secret"):
         os.environ["ALPACA_SECRET_KEY"] = str(row["api_secret"])
     base = row.get("base_url") or "https://paper-api.alpaca.markets"
-    if not os.environ.get("ALPACA_PAPER_BASE_URL"):
-        os.environ["ALPACA_PAPER_BASE_URL"] = str(base)
+    os.environ["ALPACA_PAPER_BASE_URL"] = str(base)
 
 
 def test_connectivity(broker_id: str, *, live_phrase_message: str | None = None) -> dict[str, Any]:
@@ -127,12 +126,14 @@ def test_connectivity(broker_id: str, *, live_phrase_message: str | None = None)
         return {
             "ok": bool(summary.get("connected")),
             "broker": "alpaca",
-            "mode": "paper",
+            "mode": summary.get("mode") or "ready",
             "status": summary.get("status"),
             "message": summary.get("message"),
             "credentials": summary.get("credentials"),
             "live_trading": False,
             "account": summary.get("account"),
+            "positions": summary.get("positions") or [],
+            "quotes": summary.get("quotes") or [],
         }
     if broker == "robinhood":
         config = load_strategy()
@@ -141,8 +142,8 @@ def test_connectivity(broker_id: str, *, live_phrase_message: str | None = None)
         return {
             "ok": bool(probe.get("ok")),
             "broker": "robinhood",
-            "mode": config.get("mode", "paper"),
-            "status": "reachable" if probe.get("ok") else "not_connected",
+            "mode": "ready",
+            "status": "ready" if probe.get("ok") else "not_connected",
             "message": probe.get("message"),
             "mcp_probe": probe,
             "credentials": status["credentials"],
@@ -173,7 +174,7 @@ def test_connectivity(broker_id: str, *, live_phrase_message: str | None = None)
         "status": "stub_ok",
         "message": (
             f"{broker.upper()} credentials are saved. Connectivity test is a stub — "
-            "Daymark does not call this broker API. Live trading stays off."
+            "Stampfill does not call this broker API. Live trading stays off."
         ),
         "credentials": True,
         "live_trading": False,
@@ -182,7 +183,7 @@ def test_connectivity(broker_id: str, *, live_phrase_message: str | None = None)
 
 
 def probe_http(url: str, timeout: float = 5.0) -> dict[str, Any]:
-    req = Request(url, method="GET", headers={"User-Agent": "daymark/0.1"})
+    req = Request(url, method="GET", headers={"User-Agent": "stampfill/0.1"})
     try:
         with urlopen(req, timeout=timeout) as resp:  # noqa: S310
             return {"ok": True, "http_status": getattr(resp, "status", None) or resp.getcode()}

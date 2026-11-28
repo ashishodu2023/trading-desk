@@ -154,13 +154,15 @@ def _raise_for(result: ActionResult, *, edit: bool = False) -> None:
 
 
 def _account_brief(session: Session) -> dict:
+    from services.broker_adapters.alpaca_paper import alpaca_summary
+    from services.broker_adapters.credentials import apply_alpaca_env
     from services.order_management.pnl import gross_exposure
     from services.risk_engine.controls import blocks_new_entries, get_control
 
     account = _account(session)
     mark = mark_to_market(session, account)
     control = get_control(session, account.id)
-    return {
+    brief = {
         "id": account.id,
         "name": account.name,
         "currency": account.currency,
@@ -172,7 +174,28 @@ def _account_brief(session: Session) -> dict:
         "paused": bool(control.paused),
         "kill_switch": bool(control.kill_switch),
         "halt_new_entries": blocks_new_entries(control),
+        "balances_live": False,
+        "balances_source": "local",
     }
+    apply_alpaca_env()
+    summary = alpaca_summary()
+    if summary.get("connected") and summary.get("account"):
+        alp = summary["account"]
+        brief["cash"] = str(alp.get("cash") or "0")
+        brief["equity"] = str(alp.get("equity") or "0")
+        brief["buying_power"] = str(alp.get("buying_power") or "")
+        brief["balances_live"] = True
+        brief["balances_source"] = "alpaca"
+        return brief
+    # Never surface seeded/local book dollars as account balances in the desk UI.
+    brief["cash"] = None
+    brief["equity"] = None
+    brief["today_pnl"] = None
+    brief["gross_exposure"] = None
+    brief["sod_equity"] = None
+    brief["balances_live"] = False
+    brief["balances_source"] = None
+    return brief
 
 
 @router.get("/health")
@@ -203,30 +226,51 @@ def dashboard(session: Session = Depends(get_db)) -> dict:
         .count()
     )
     paper = get_adapter("paper", session, account.id)
-    return {
-        "user": {"email": user.email, "display_name": user.display_name},
-        "account": _account_brief(session),
-        "positions": [
+    from services.broker_adapters.alpaca_paper import alpaca_summary
+    from services.broker_adapters.credentials import apply_alpaca_env
+
+    apply_alpaca_env()
+    alpaca = alpaca_summary()
+    account_brief = _account_brief(session)
+    if alpaca.get("connected") and alpaca.get("positions") is not None and account_brief.get("balances_source") == "alpaca":
+        positions = [
             {
-                "symbol": row["symbol"],
-                "asset_class": row.get("asset_class"),
-                "quantity": qty_str(row["quantity"]),
-                "avg_price": money_str(row["avg_price"]),
-                "mark": money_str(row["mark"]),
-                "market_value": money_str(row["market_value"]),
-                "unrealized_pnl": money_str(row["unrealized_pnl"]),
-                "realized_pnl": money_str(row["realized_pnl"]),
+                "symbol": row.get("symbol"),
+                "asset_class": None,
+                "quantity": str(row.get("quantity") or "0"),
+                "avg_price": str(row.get("avg_price") or "0"),
+                "mark": str(row.get("market_value") or "0"),
+                "market_value": str(row.get("market_value") or "0"),
+                "unrealized_pnl": str(row.get("unrealized_pnl") or "0"),
+                "realized_pnl": "0",
             }
-            for row in mark.positions
-        ],
-        "pending_approvals": pending,
-        "broker": {
-            "name": "paper",
+            for row in alpaca.get("positions") or []
+        ]
+    else:
+        # No connected broker: do not surface local/seeded book marks as desk dollars.
+        positions = []
+    if alpaca.get("connected"):
+        broker = {
+            "name": "alpaca",
             "status": "connected",
             "connected": True,
             "live_trading": False,
+            "capabilities": alpaca,
+        }
+    else:
+        broker = {
+            "name": "local",
+            "status": "ready" if paper.capabilities().get("connected") else "not_connected",
+            "connected": bool(paper.capabilities().get("connected")),
+            "live_trading": False,
             "capabilities": paper.capabilities(),
-        },
+        }
+    return {
+        "user": {"email": user.email, "display_name": user.display_name},
+        "account": account_brief,
+        "positions": positions,
+        "pending_approvals": pending,
+        "broker": broker,
         "registry": list_brokers(),
         "feed": {
             "source": feed["source"],
@@ -246,7 +290,8 @@ def broker_status(session: Session = Depends(get_db)) -> dict:
     account = _account(session)
     paper = get_adapter("paper", session, account.id)
     return {
-        "active": "paper",
+        "active": "local",
+        "status": "ready" if paper.capabilities().get("connected") else "not_connected",
         "live_trading": False,
         "capabilities": paper.capabilities(),
         "balances": paper.balances(),
@@ -429,7 +474,32 @@ def cancel_order(client_order_id: str, session: Session = Depends(get_db)) -> di
 @router.get("/positions")
 def list_positions(session: Session = Depends(get_db)) -> dict:
     refresh_feed(session)
-    return {"positions": mark_positions(session), "account": _account_brief(session)}
+    account = _account_brief(session)
+    if not account.get("balances_live"):
+        return {"positions": [], "account": account}
+    from services.broker_adapters.alpaca_paper import alpaca_summary
+    from services.broker_adapters.credentials import apply_alpaca_env
+
+    apply_alpaca_env()
+    summary = alpaca_summary()
+    if summary.get("connected"):
+        return {
+            "positions": [
+                {
+                    "symbol": row.get("symbol"),
+                    "asset_class": None,
+                    "quantity": str(row.get("quantity") or "0"),
+                    "avg_price": str(row.get("avg_price") or "0"),
+                    "mark": str(row.get("market_value") or "0"),
+                    "market_value": str(row.get("market_value") or "0"),
+                    "unrealized_pnl": str(row.get("unrealized_pnl") or "0"),
+                    "realized_pnl": "0",
+                }
+                for row in summary.get("positions") or []
+            ],
+            "account": account,
+        }
+    return {"positions": [], "account": account}
 
 
 def mark_positions(session: Session) -> list[dict]:

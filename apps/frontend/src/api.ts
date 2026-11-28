@@ -47,14 +47,17 @@ export type Dashboard = {
     id: number;
     name: string;
     currency: string;
-    cash: string;
-    equity: string;
-    sod_equity: string;
-    today_pnl: string;
-    gross_exposure?: string;
+    cash: string | null;
+    equity: string | null;
+    sod_equity: string | null;
+    today_pnl: string | null;
+    gross_exposure?: string | null;
+    buying_power?: string | null;
     paused?: boolean;
     kill_switch?: boolean;
     halt_new_entries?: boolean;
+    balances_live?: boolean;
+    balances_source?: string | null;
   };
   positions: Position[];
   pending_approvals: number;
@@ -204,6 +207,7 @@ export const api = {
       live_trading: boolean;
       credentials: boolean;
       alpaca_paper?: AlpacaPaper;
+      alpaca?: AlpacaPaper;
       chart_desk_url?: string;
       product?: string;
     }>("/api/brokers"),
@@ -241,6 +245,10 @@ export const api = {
     }>("/api/orb/demo-propose", { method: "POST" }),
   bars: (symbol: string) =>
     request<BarsPayload>(`/api/bars?symbol=${encodeURIComponent(symbol)}`),
+  quote: (symbol: string) =>
+    request<{ symbol: string; bid: string; ask: string; last: string; source: string; as_of?: string | null }>(
+      `/api/quote?symbol=${encodeURIComponent(symbol)}`,
+    ),
   backtests: () => request<{ backtests: BacktestRow[] }>("/api/backtests"),
   runBacktest: (strategyKey: string, symbol: string) =>
     request<BacktestResult>(`/api/backtests?strategy_key=${encodeURIComponent(strategyKey)}&symbol=${encodeURIComponent(symbol)}`, {
@@ -311,7 +319,8 @@ export type AlpacaPaper = {
   mode: string;
   message: string;
   account: { cash?: string; equity?: string; buying_power?: string; status?: string } | null;
-  positions: { symbol: string; quantity: string; market_value?: string; unrealized_pnl?: string }[];
+  positions: { symbol: string; quantity: string; market_value?: string; unrealized_pnl?: string; avg_price?: string }[];
+  quotes?: { symbol: string; bid: string; ask: string; last: string; source: string }[];
 };
 
 export type BarsPayload = {

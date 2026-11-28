@@ -112,7 +112,7 @@ def _replay(session: Session, proposal: TradeProposal, user: User) -> ActionResu
         return ActionResult(
             ok=False,
             code="APPROVED_WITHOUT_ORDER",
-            message="Proposal is approved but no paper order exists.",
+            message="Proposal is approved but no local order exists.",
             proposal_id=proposal.id,
             proposal_status=proposal.status,
             proposal_hash=proposal.proposal_hash,
@@ -123,7 +123,7 @@ def _replay(session: Session, proposal: TradeProposal, user: User) -> ActionResu
     return ActionResult(
         ok=True,
         code="REPLAY",
-        message="This approval was already applied. The existing paper order was returned.",
+        message="This approval was already applied. The existing local order was returned.",
         proposal_id=proposal.id,
         proposal_status=proposal.status,
         proposal_hash=proposal.proposal_hash,
@@ -188,7 +188,7 @@ def approve_proposal(session: Session, proposal_id: int, presented_hash: str, us
         return ActionResult(
             False,
             "EXPIRED",
-            "Proposal expired before approval. No paper order was created.",
+            "Proposal expired before approval. No local order was created.",
             proposal.id,
             proposal.status,
             proposal.proposal_hash,
@@ -212,7 +212,7 @@ def approve_proposal(session: Session, proposal_id: int, presented_hash: str, us
         return ActionResult(
             False,
             "INSTRUMENT_HALTED",
-            f"{instrument.symbol} is halted. No paper order was created.",
+            f"{instrument.symbol} is halted. No local order was created.",
             proposal.id,
             proposal.status,
             proposal.proposal_hash,
@@ -223,7 +223,7 @@ def approve_proposal(session: Session, proposal_id: int, presented_hash: str, us
         return ActionResult(
             False,
             "SESSION_CLOSED",
-            f"{instrument.symbol} is marked session-closed. No paper order was created.",
+            f"{instrument.symbol} is marked session-closed. No local order was created.",
             proposal.id,
             proposal.status,
             proposal.proposal_hash,
@@ -233,13 +233,13 @@ def approve_proposal(session: Session, proposal_id: int, presented_hash: str, us
         live_session = session_for(instrument.session_calendar or "us_cash", now)
         quote_preview = latest_quote(session, instrument.id)
         source = quote_preview.source if quote_preview is not None else "demo_delayed"
-        if live_session in {"closed", "halt"} and source not in {"demo_delayed", "paper_sample", "offline_demo", "yahoo", "alpaca"}:
+        if live_session in {"closed", "halt"} and source not in {"demo_delayed", "paper_sample", "offline_demo", "yahoo", "alpaca", "stooq"}:
             _audit(session, user.email, "approve_rejected_session", proposal, {"session": live_session})
             session.commit()
             return ActionResult(
                 False,
                 "SESSION_CLOSED",
-                f"The {instrument.session_calendar} session is {live_session}. No paper order was created.",
+                f"The {instrument.session_calendar} session is {live_session}. No local order was created.",
                 proposal.id,
                 proposal.status,
                 proposal.proposal_hash,
@@ -256,7 +256,7 @@ def approve_proposal(session: Session, proposal_id: int, presented_hash: str, us
         return ActionResult(
             False,
             "STALE_QUOTE",
-            "The quote is older than the desk will trade against. No paper order was created.",
+            "The quote is older than the desk will trade against. No local order was created.",
             proposal.id,
             proposal.status,
             proposal.proposal_hash,
@@ -324,9 +324,9 @@ def approve_proposal(session: Session, proposal_id: int, presented_hash: str, us
         return ActionResult(
             False,
             "HALTED" if halted else "RISK_REJECTED",
-            "New entries are halted. No paper order was created and nothing was liquidated."
+            "New entries are halted. No local order was created and nothing was liquidated."
             if halted
-            else "Fresh risk check rejected the proposal. No paper order was created.",
+            else "Fresh risk check rejected the proposal. No local order was created.",
             proposal.id,
             proposal.status,
             proposal.proposal_hash,
@@ -353,7 +353,7 @@ def approve_proposal(session: Session, proposal_id: int, presented_hash: str, us
     return ActionResult(
         ok=True,
         code="APPROVED",
-        message="Approved. Paper order filled.",
+        message="Approved. Local order filled.",
         proposal_id=proposal.id,
         proposal_status=proposal.status,
         proposal_hash=proposal.proposal_hash,
@@ -395,7 +395,7 @@ def reject_proposal(session: Session, proposal_id: int, presented_hash: str, use
     return ActionResult(
         ok=True,
         code="REJECTED",
-        message="Proposal rejected. No paper order was created.",
+        message="Proposal rejected. No local order was created.",
         proposal_id=proposal.id,
         proposal_status=proposal.status,
         proposal_hash=proposal.proposal_hash,

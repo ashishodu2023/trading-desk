@@ -21,7 +21,7 @@ from services.util import D, q_money, q_qty, utcnow
 
 SOURCE_PAPER = "paper_sample"
 FEED_DISCLAIMER_LIVE = "Public market data — delayed or IEX; not a guaranteed entitled feed"
-FEED_DISCLAIMER_PAPER = "Paper / delayed — not a live entitled feed"
+FEED_DISCLAIMER_PAPER = "Public feed unavailable — quotes withheld until a live source responds"
 N_BARS = 120
 
 # Back-compat for imports that still expect SOURCE / FEED_DISCLAIMER names.
@@ -144,11 +144,12 @@ def refresh_feed(session: Session, now=None) -> dict:
     now = now or utcnow()
     priced_at = _price_clock(now)
     cash_session = ny_session(now)
-    instruments = [row for row in session.query(Instrument).order_by(Instrument.symbol).all() if row.symbol in CATALOG]
+    # Include catalog + any user-typed tickers registered on the desk.
+    instruments = session.query(Instrument).order_by(Instrument.symbol).all()
     public_symbols = [
         row.symbol
         for row in instruments
-        if CATALOG[row.symbol].asset_class in {"equity", "etf"}
+        if row.asset_class in {"equity", "etf"} or row.symbol in CATALOG
     ]
     live_quotes: dict[str, dict] = {}
     feed_source = SOURCE_PAPER
@@ -163,8 +164,9 @@ def refresh_feed(session: Session, now=None) -> dict:
     quotes: dict[str, MarketQuote] = {}
     used_live = 0
     for instrument in instruments:
-        spec = CATALOG[instrument.symbol]
-        session_name = session_for(spec.session_calendar, now)
+        spec = CATALOG.get(instrument.symbol)
+        calendar = spec.session_calendar if spec is not None else (instrument.session_calendar or "us_cash")
+        session_name = session_for(calendar, now)
         label = session_label(session_name)
         live = live_quotes.get(instrument.symbol)
         if live is not None:
@@ -177,9 +179,9 @@ def refresh_feed(session: Session, now=None) -> dict:
             if ask <= 0:
                 ask = last
             source = str(live.get("source") or feed_source)
-            # Keep synthetic bars for indicators/backtest continuity; quotes are public.
-            # Stamp as_of with fetch time so desk staleness uses the refresh, not exchange print age.
-            _write_synthetic_bars(session, instrument, spec, priced_at, label)
+            # Synthetic bars only when we have a catalog spec for offline indicators.
+            if spec is not None:
+                _write_synthetic_bars(session, instrument, spec, priced_at, label)
             quote = MarketQuote(
                 instrument_id=instrument.id,
                 bid=bid,
@@ -193,24 +195,9 @@ def refresh_feed(session: Session, now=None) -> dict:
                 received_at=now,
             )
         else:
-            closes = _write_synthetic_bars(session, instrument, spec, priced_at, label)
-            last = closes[-1]
-            spread = spec.tick_size if spec.tick_size < last else q_money("0.01")
-            bid = q_money(last - spread)
-            if bid <= 0:
-                bid = last
-            quote = MarketQuote(
-                instrument_id=instrument.id,
-                bid=bid,
-                ask=last,
-                last=last,
-                bid_size=q_qty("100"),
-                ask_size=q_qty("100"),
-                source=SOURCE_PAPER,
-                session=session_name,
-                as_of=priced_at,
-                received_at=now,
-            )
+            if spec is not None:
+                _write_synthetic_bars(session, instrument, spec, priced_at, label)
+            continue
         session.add(quote)
         quotes[instrument.symbol] = quote
 

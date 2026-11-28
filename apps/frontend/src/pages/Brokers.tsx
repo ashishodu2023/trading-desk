@@ -5,6 +5,23 @@ import { money } from "../format";
 
 type DraftMap = Record<string, Record<string, string>>;
 
+function statusLabel(status: string | undefined): string {
+  const raw = (status || "").toLowerCase();
+  if (raw === "paper" || raw === "ready" || raw === "connected" || raw === "reachable") return raw === "paper" ? "connected" : raw === "reachable" ? "ready" : raw;
+  if (raw === "not_connected") return "not connected";
+  if (!raw) return "—";
+  // Never surface legacy "paper" wording in the desk.
+  return raw.includes("paper") ? "ready" : status || "—";
+}
+
+function modeLabel(mode: string | undefined, connected: boolean): string {
+  const raw = (mode || "").toLowerCase();
+  if (!raw || raw === "paper" || raw === "stub") {
+    return connected ? "ready" : "";
+  }
+  return raw;
+}
+
 export function Brokers() {
   const [rows, setRows] = useState<BrokerRow[]>([]);
   const [alpaca, setAlpaca] = useState<AlpacaPaper | null>(null);
@@ -17,7 +34,7 @@ export function Brokers() {
   async function load() {
     const payload = await api.brokers();
     setRows(payload.brokers);
-    setAlpaca(payload.alpaca_paper ?? null);
+    setAlpaca(payload.alpaca ?? payload.alpaca_paper ?? null);
     setChartUrl(payload.chart_desk_url ?? "");
   }
 
@@ -42,6 +59,10 @@ export function Brokers() {
       const fields = drafts[broker.id] ?? {};
       const result = await api.saveBrokerCredentials(broker.id, fields);
       setNotice(result.message);
+      if (broker.id === "alpaca") {
+        const test = await api.testBroker(broker.id);
+        setNotice(test.message || result.message);
+      }
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save credentials");
@@ -79,7 +100,7 @@ export function Brokers() {
       const result = await api.alpacaPaperOrder(approved.id, approved.proposal_hash);
       setNotice(result.message);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Alpaca paper did not accept the order.");
+      setError(err instanceof Error ? err.message : "Alpaca did not accept the order.");
     } finally {
       setBusy("");
     }
@@ -89,9 +110,9 @@ export function Brokers() {
     <section>
       <header className="page-head">
         <div>
-          <p className="kicker">Credentials</p>
+          <p className="kicker">Approval required</p>
           <h1>Broker connections</h1>
-          <p>Save keys locally, test connectivity, keep live trading off.</p>
+          <p>Save Alpaca API keys, test connectivity, load balances / positions / quotes. Orders still need approval.</p>
         </div>
         {chartUrl ? (
           <a className="btn" href={chartUrl} target="_blank" rel="noreferrer">
@@ -100,15 +121,14 @@ export function Brokers() {
         ) : null}
       </header>
       <p className="muted">
-        The local paper book does not need a broker key. Alpaca is used only when paper credentials are set, and only
-        after a person approves the proposal.
+        Enter Alpaca keys below to connect. Balances and quotes come from the broker API after a successful test.
       </p>
       <ErrorBanner message={error} />
       {notice && <p className="receipt">{notice}</p>}
       {missing && (
         <EmptyState
-          title="Paper credentials are not set"
-          detail="Alpaca stays not connected. Enter keys below or set ALPACA_API_KEY, ALPACA_SECRET_KEY, and ALPACA_PAPER_BASE_URL to the paper host. Live orders stay off."
+          title="Alpaca credentials are not set"
+          detail="Enter api_key, api_secret, and optional base_url (defaults to the Alpaca practice host). Live order routing stays gated by approval."
         />
       )}
       {alpaca?.connected && alpaca.account && (
@@ -123,14 +143,14 @@ export function Brokers() {
               <strong>{money(alpaca.account.cash ?? "")}</strong>
             </article>
             <article className="card">
-              <span className="label">Mode</span>
-              <strong>Paper</strong>
+              <span className="label">Status</span>
+              <strong>{statusLabel(alpaca.status)}</strong>
             </article>
           </div>
           <section className="panel table-wrap">
-            <h2>Alpaca paper positions</h2>
+            <h2>Alpaca positions</h2>
             {alpaca.positions.length === 0 && (
-              <EmptyState title="No Alpaca paper positions" detail="The paper account has no open positions." />
+              <EmptyState title="No Alpaca positions" detail="The connected account has no open positions." />
             )}
             {alpaca.positions.length > 0 && (
               <table>
@@ -152,14 +172,41 @@ export function Brokers() {
                 </tbody>
               </table>
             )}
+            {(alpaca.quotes?.length ?? 0) > 0 && (
+              <>
+                <h2 style={{ marginTop: 16 }}>Alpaca quotes</h2>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Symbol</th>
+                      <th>Bid</th>
+                      <th>Ask</th>
+                      <th>Last</th>
+                      <th>Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {alpaca.quotes!.map((row) => (
+                      <tr key={row.symbol}>
+                        <td>{row.symbol}</td>
+                        <td>{money(row.bid)}</td>
+                        <td>{money(row.ask)}</td>
+                        <td>{money(row.last)}</td>
+                        <td>{row.source}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
             <button className="edit-toggle" disabled={!!busy} onClick={() => void sendApproved()}>
-              {busy === "alpaca-order" ? "Checking…" : "Send an approved proposal to Alpaca paper"}
+              {busy === "alpaca-order" ? "Checking…" : "Send an approved proposal to Alpaca"}
             </button>
           </section>
         </>
       )}
       {rows.length === 0 && !error && (
-        <EmptyState title="No brokers" detail="The registry has not loaded. Live venues stay disconnected." />
+        <EmptyState title="No brokers" detail="The registry has not loaded." />
       )}
       <div className="stack">
         {rows.map((row) => {
@@ -171,16 +218,20 @@ export function Brokers() {
                 <div>
                   <h2>{row.label}</h2>
                   <p className="muted">
-                    {row.status}
-                    {row.mode ? ` · ${row.mode}` : ""}
+                    {statusLabel(row.status)}
+                    {(() => {
+                      const connected = !!(row.connected || row.status === "connected" || row.status === "ready");
+                      const mode = modeLabel(row.mode, connected);
+                      return mode ? ` · ${mode}` : "";
+                    })()}
                     {row.credentials ? " · credentials saved" : ""}
-                    {row.live_trading ? " · live" : " · paper"}
+                    {row.live_trading ? " · live data" : ""}
                   </p>
                   {row.message ? <p className="note">{row.message}</p> : null}
                 </div>
                 <div className="row" style={{ marginTop: 0 }}>
                   <button className="btn" disabled={!!busy} onClick={() => void onTest(row)}>
-                    {busy === `test:${row.id}` ? "Testing…" : "Test"}
+                    {busy === `test:${row.id}` ? "Testing…" : "Test / connect"}
                   </button>
                 </div>
               </div>
@@ -198,13 +249,14 @@ export function Brokers() {
                       <input
                         type={field.toLowerCase().includes("secret") || field.toLowerCase().includes("pass") ? "password" : "text"}
                         autoComplete="off"
+                        placeholder={field === "base_url" ? "https://api.alpaca.markets (practice host)" : ""}
                         value={drafts[row.id]?.[field] ?? ""}
                         onChange={(event) => setField(row.id, field, event.target.value)}
                       />
                     </label>
                   ))}
                   <button className="primary" type="submit" disabled={!!busy}>
-                    {busy === `save:${row.id}` ? "Saving…" : "Save credentials"}
+                    {busy === `save:${row.id}` ? "Saving…" : "Save & connect"}
                   </button>
                 </form>
               )}

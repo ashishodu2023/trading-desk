@@ -249,7 +249,7 @@ def propose_orb_to_desk(
         "expires_at": proposal.expires_at.isoformat(),
         "chart_url": chart_url(mapped),
         "message": (
-            "ORB signal became a hashed Stampfill proposal. Approve it in the desk to fill the local book."
+            "ORB signal became a hashed Stampfill proposal. Approve it in the desk to paper-fill."
             if proposal.status == "pending"
             else "ORB signal reached the desk but risk blocked the proposal. No order was placed."
         ),
@@ -292,7 +292,7 @@ def run_orb_demo_to_proposal(session: Session, equity: Decimal | None = None) ->
         target=D(signal.get("target") or fill.get("target")),
         stop_pct=D(signal.get("stop_pct") or "0"),
         reward_r=D(str(config.get("exit", {}).get("reward_r", "1.5"))),
-        rationale=signal.get("rationale") or fill.get("rationale") or "Stampfill ORB sample",
+        rationale=signal.get("rationale") or fill.get("rationale") or "Stampfill ORB demo",
         indicators={
             "or_high": signal.get("or_high"),
             "or_low": signal.get("or_low"),

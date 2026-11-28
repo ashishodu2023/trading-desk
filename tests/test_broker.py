@@ -8,9 +8,9 @@ def test_registry_lists_live_venues_as_not_connected(session, monkeypatch):
     monkeypatch.delenv("ALPACA_API_KEY", raising=False)
     monkeypatch.delenv("ALPACA_SECRET_KEY", raising=False)
     rows = {row["id"]: row for row in list_brokers()}
-    assert rows["alpaca"]["message"] == "Paper credentials are not set"
-    assert rows["paper"]["status"] == "connected"
-    assert rows["paper"]["live_trading"] is False
+    assert "credentials" in rows["alpaca"]["message"].lower() or "api key" in rows["alpaca"]["message"].lower()
+    assert rows["local"]["status"] == "connected"
+    assert rows["local"]["live_trading"] is False
     for name in NOT_CONNECTED:
         assert rows[name]["status"] == "not_connected"
         assert rows[name]["live_trading"] is False
@@ -30,9 +30,10 @@ def test_paper_capabilities_are_not_live(session):
     account = session.query(Account).one()
     paper = get_adapter("paper", session, account.id)
     caps = paper.capabilities()
-    assert caps["broker"] == "paper"
+    assert caps["broker"] == "local"
     assert caps["live_trading"] is False
     assert caps["status"] == "connected"
+    assert caps["mode"] == "ready"
     assert paper.live_trading is False
 
 

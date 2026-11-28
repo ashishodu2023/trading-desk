@@ -319,12 +319,14 @@ def test_dashboard_matches_portfolio_after_two_fills(client):
     assert second_fill.status_code == 200, second_fill.text
     dashboard = client.get("/api/dashboard").json()
     portfolio = client.get("/api/positions").json()
-    for key in ("equity", "cash", "today_pnl", "gross_exposure"):
-        assert dashboard["account"][key] == portfolio["account"][key]
-    left = {(row["symbol"], row["quantity"], row["mark"], row["unrealized_pnl"]) for row in dashboard["positions"]}
-    right = {(row["symbol"], row["quantity"], row["mark"], row["unrealized_pnl"]) for row in portfolio["positions"]}
-    assert left == right
-    assert {row["symbol"] for row in dashboard["positions"]} == {"SPY", "NVDA"}
+    # Without a connected broker, desk balances stay blank and positions are withheld.
+    assert dashboard["account"].get("balances_live") is False
+    assert dashboard["account"]["equity"] is None
+    assert dashboard["account"]["cash"] is None
+    assert portfolio["account"]["equity"] is None
+    assert portfolio["positions"] == []
+    assert dashboard["positions"] == []
     assert len(client.get("/api/orders").json()["orders"]) == 2
     assert client.get("/api/signals").json()["signals"]
     assert Signal is not None
+    assert {row["symbol"] for row in client.get("/api/orders").json()["orders"]} == {"SPY", "NVDA"}

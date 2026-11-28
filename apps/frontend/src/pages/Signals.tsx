@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { api, Signal } from "../api";
 import { OrbChart } from "../components/OrbChart";
+import { SymbolPicker } from "../components/SymbolPicker";
 import { EmptyState, ErrorBanner } from "../components/States";
 import { money, shares, when } from "../format";
+import { SUGGESTED_SYMBOLS } from "../symbols";
 
 export function Signals() {
   const [rows, setRows] = useState<Signal[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [symbol, setSymbol] = useState("");
 
   async function load() {
     try {
@@ -23,9 +26,13 @@ export function Signals() {
   }, []);
 
   async function runCycle() {
+    if (!symbol) {
+      setError("Enter a ticker before running a cycle.");
+      return;
+    }
     setBusy(true);
     try {
-      await api.cycle();
+      await api.cycle(undefined, symbol);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Cycle failed");
@@ -39,20 +46,32 @@ export function Signals() {
       <div className="page-head">
         <div>
           <h1>Signals</h1>
-          <p>EMA trend writes an entry, stop, target, and quantity. A signal never places an order.</p>
+          <p>Type any ticker, then run a cycle. EMA trend writes entry/stop/target for that symbol. A signal never places an order.</p>
         </div>
-        <button className="btn primary" disabled={busy} onClick={() => void runCycle()}>
-          {busy ? "Running…" : "Run paper cycle"}
-        </button>
+        <div className="symbol-picker-row">
+          <SymbolPicker value={symbol} onChange={setSymbol} options={[...SUGGESTED_SYMBOLS]} id="signals-symbol" />
+          <button className="btn primary" disabled={busy || !symbol} onClick={() => void runCycle()}>
+            {busy ? "Running…" : symbol ? `Run cycle · ${symbol}` : "Run cycle"}
+          </button>
+        </div>
       </div>
       <ErrorBanner message={error} />
-      <OrbChart symbol={rows[0]?.symbol || "SPY"} height={280} compact />
+      {!symbol ? (
+        <EmptyState title="Enter a ticker" detail="Search or type any symbol to chart and run a cycle." />
+      ) : (
+        <OrbChart symbol={symbol} onSymbolChange={setSymbol} height={280} compact />
+      )}
       <div className="stack">
         {rows.length === 0 && (
           <EmptyState title="No signals" detail="A strategy writes an idea here. It does not place an order." />
         )}
         {rows.map((signal) => (
-          <article className="panel" key={signal.id}>
+          <article
+            className="panel"
+            key={signal.id}
+            onClick={() => setSymbol(signal.symbol)}
+            style={{ cursor: "pointer" }}
+          >
             <div className="meta">
               <span className="badge quiet">No order</span>
               <span>

@@ -11,7 +11,7 @@ from services.broker_adapters.base import BrokerNotConnected, LiveTradingDisable
 
 DEFAULT_PAPER_BASE = "https://paper-api.alpaca.markets"
 LIVE_HOSTS = {"api.alpaca.markets"}
-MISSING = "Paper credentials are not set"
+MISSING = "Alpaca credentials are not set"
 
 
 def _clean(value: str | None) -> str:
@@ -27,7 +27,7 @@ def paper_base_url() -> str:
     parsed = urlparse(raw)
     host = (parsed.hostname or "").lower()
     if parsed.scheme != "https" or host in LIVE_HOSTS or "paper" not in host:
-        raise LiveTradingDisabled("Live broker submission is disabled. Alpaca is paper-only.")
+        raise LiveTradingDisabled("Live broker submission is disabled. Use the Alpaca practice host.")
     return raw.rstrip("/")
 
 
@@ -64,7 +64,7 @@ class AlpacaPaperBroker:
             "broker": "alpaca",
             "connected": True,
             "live_trading": False,
-            "mode": "paper",
+            "mode": "ready",
             "account": _account_view(account),
         }
 
@@ -74,8 +74,8 @@ class AlpacaPaperBroker:
             "connected": credentials_configured(),
             "live_trading": False,
             "can_submit_live": False,
-            "status": "connected" if credentials_configured() else "not_connected",
-            "mode": "paper",
+            "status": "ready" if credentials_configured() else "not_connected",
+            "mode": "ready",
             "asset_classes": ["equity", "etf", "crypto"],
             "credentials": credentials_configured(),
         }
@@ -94,13 +94,28 @@ class AlpacaPaperBroker:
         return [_position_view(row) for row in rows]
 
     def quote(self, symbol: str) -> dict:
-        raise BrokerNotConnected("Alpaca market data is not used. Quotes stay on the demo feed.")
+        from services.market_data.public_feed import alpaca_latest_quotes
+
+        if not credentials_configured():
+            raise BrokerNotConnected(MISSING)
+        rows = alpaca_latest_quotes([symbol])
+        row = rows.get(symbol.upper())
+        if row is None:
+            raise BrokerNotConnected(f"No Alpaca quote for {symbol.upper()}.")
+        return {
+            "symbol": symbol.upper(),
+            "bid": format(row["bid"], "f"),
+            "ask": format(row["ask"], "f"),
+            "last": format(row["last"], "f"),
+            "source": "alpaca",
+            "as_of": row.get("as_of"),
+        }
 
     def submit_order(self, request: dict) -> dict:
         if request.get("live") is True or request.get("broker") not in (None, "alpaca", "alpaca_paper"):
             raise LiveTradingDisabled("Live order submission is disabled.")
         if not request.get("approved"):
-            raise LiveTradingDisabled("Human approval is required before an Alpaca paper order.")
+            raise LiveTradingDisabled("Human approval is required before an Alpaca order.")
         if not credentials_configured():
             raise BrokerNotConnected(MISSING)
         base = paper_base_url()
@@ -128,7 +143,7 @@ class AlpacaPaperBroker:
             "side": body["side"],
             "quantity": body["qty"],
             "broker": "alpaca",
-            "mode": "paper",
+            "mode": "ready",
             "live_trading": False,
             "replayed": False,
             "base_url": base,
@@ -161,7 +176,7 @@ class AlpacaPaperBroker:
             "side": payload.get("side"),
             "quantity": payload.get("qty"),
             "broker": "alpaca",
-            "mode": "paper",
+            "mode": "ready",
             "live_trading": False,
             "found": True,
         }
@@ -181,14 +196,14 @@ class AlpacaPaperBroker:
         try:
             response = client.request(method, path, json=json, headers=headers)
         except httpx.HTTPError as exc:
-            raise BrokerNotConnected("Alpaca paper could not be reached.") from exc
+            raise BrokerNotConnected("Alpaca could not be reached.") from exc
         finally:
             if close:
                 client.close()
         if response.status_code == 404:
             raise BrokerNotConnected("not found")
         if response.status_code >= 400:
-            raise BrokerNotConnected("Alpaca paper refused the request. Live trading stays off.")
+            raise BrokerNotConnected("Alpaca refused the request. Live trading stays off.")
         return response.json()
 
 
@@ -199,7 +214,7 @@ def _account_view(account: dict) -> dict:
         "cash": account.get("cash"),
         "equity": account.get("equity"),
         "buying_power": account.get("buying_power"),
-        "mode": "paper",
+        "mode": "ready",
         "live_trading": False,
     }
 
@@ -215,6 +230,46 @@ def _position_view(row: dict) -> dict:
     }
 
 
+def _quote_rows(adapter: AlpacaPaperBroker, positions: list[dict]) -> list[dict]:
+    symbols = sorted({str(row.get("symbol") or "").upper() for row in positions if row.get("symbol")})
+    if "SPY" not in symbols:
+        symbols = ["SPY", *symbols][:8]
+    try:
+        from services.market_data.public_feed import alpaca_latest_quotes
+
+        live = alpaca_latest_quotes(symbols)
+    except Exception:  # noqa: BLE001 — quotes are best-effort on the Brokers screen
+        live = {}
+    rows: list[dict] = []
+    for symbol in symbols:
+        hit = live.get(symbol)
+        if hit is None:
+            try:
+                hit_view = adapter.quote(symbol)
+                rows.append(
+                    {
+                        "symbol": hit_view["symbol"],
+                        "bid": hit_view["bid"],
+                        "ask": hit_view["ask"],
+                        "last": hit_view["last"],
+                        "source": hit_view.get("source") or "alpaca",
+                    }
+                )
+            except BrokerNotConnected:
+                continue
+            continue
+        rows.append(
+            {
+                "symbol": symbol,
+                "bid": format(hit["bid"], "f"),
+                "ask": format(hit["ask"], "f"),
+                "last": format(hit["last"], "f"),
+                "source": "alpaca",
+            }
+        )
+    return rows
+
+
 def alpaca_summary(broker: AlpacaPaperBroker | None = None) -> dict:
     """Status for the Brokers screen. No secrets. No call when keys are missing."""
     if not credentials_configured():
@@ -224,11 +279,12 @@ def alpaca_summary(broker: AlpacaPaperBroker | None = None) -> dict:
             "status": "not_connected",
             "connected": False,
             "live_trading": False,
-            "mode": "paper",
+            "mode": "ready",
             "credentials": False,
             "message": MISSING,
             "account": None,
             "positions": [],
+            "quotes": [],
         }
     adapter = broker or AlpacaPaperBroker()
     try:
@@ -242,11 +298,12 @@ def alpaca_summary(broker: AlpacaPaperBroker | None = None) -> dict:
             "status": "not_connected",
             "connected": False,
             "live_trading": False,
-            "mode": "paper",
+            "mode": "ready",
             "credentials": True,
-            "message": "Live broker submission is disabled. The paper URL was refused.",
+            "message": "Live broker submission is disabled. The Alpaca host URL was refused.",
             "account": None,
             "positions": [],
+            "quotes": [],
         }
     except BrokerNotConnected as exc:
         return {
@@ -255,21 +312,24 @@ def alpaca_summary(broker: AlpacaPaperBroker | None = None) -> dict:
             "status": "not_connected",
             "connected": False,
             "live_trading": False,
-            "mode": "paper",
+            "mode": "ready",
             "credentials": True,
             "message": str(exc),
             "account": None,
             "positions": [],
+            "quotes": [],
         }
+    quotes = _quote_rows(adapter, positions) if broker is None else []
     return {
         "id": "alpaca",
         "label": "ALPACA",
         "status": "connected",
         "connected": True,
         "live_trading": False,
-        "mode": "paper",
+        "mode": "ready",
         "credentials": True,
-        "message": "Connected to Alpaca paper host. Live trading is off.",
+        "message": "Connected to Alpaca. Balances, positions, and quotes loaded. Orders still need approval.",
         "account": account,
         "positions": positions,
+        "quotes": quotes,
     }

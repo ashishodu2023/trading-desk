@@ -176,6 +176,36 @@ p { margin: 0; }
   line-height: 1.55;
 }
 
+.rail .site-link {
+  margin: 10px 10px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+  letter-spacing: 0.04em;
+}
+
+.rail .site-link:hover {
+  color: var(--accent);
+}
+
+.site-footer {
+  margin: 8px 24px 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.site-footer a {
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+}
+
+.site-footer a:hover {
+  color: var(--accent);
+}
+
 .main {
   padding: 0 0 40px;
   min-width: 0;
@@ -650,14 +680,21 @@ button.edit-toggle:disabled, button.revalidate:disabled {
   text-transform: uppercase;
   font-weight: 650;
 }
-.chart-symbol input {
+.chart-symbol input,
+.chart-symbol select {
   background: #0c0c10;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 9px 10px;
   color: var(--ink);
-  min-width: 96px;
+  min-width: 112px;
   text-transform: uppercase;
+}
+.symbol-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
 }
 tbody tr.is-focus td {
   background: rgba(255, 107, 0, 0.08);
