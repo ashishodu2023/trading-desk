@@ -22,7 +22,9 @@ from services.strategies.ema_trend import size_quantity
 from services.util import D, q_money, q_qty, utcnow
 
 CHART_DESK_URL = "http://127.0.0.1:4173"
-DAYMARK_ORB_KEY = "daymark_orb"
+STAMPFILL_ORB_KEY = "stampfill_orb"
+# Legacy key kept for DB rows created before the Stampfill rename.
+_LEGACY_ORB_KEY = "daymark_orb"
 
 
 def desk_symbol(symbol: str) -> str:
@@ -39,12 +41,19 @@ def chart_url(symbol: str) -> str:
     return f"{CHART_DESK_URL}/?symbol={desk_symbol(symbol)}"
 
 
-def ensure_daymark_orb_strategy(session: Session) -> tuple[Strategy, StrategyVersion]:
+def ensure_stampfill_orb_strategy(session: Session) -> tuple[Strategy, StrategyVersion]:
     now = utcnow()
-    strategy = session.query(Strategy).filter_by(key=DAYMARK_ORB_KEY).one_or_none()
+    strategy = session.query(Strategy).filter_by(key=STAMPFILL_ORB_KEY).one_or_none()
+    if strategy is None:
+        legacy = session.query(Strategy).filter_by(key=_LEGACY_ORB_KEY).one_or_none()
+        if legacy is not None:
+            legacy.key = STAMPFILL_ORB_KEY
+            legacy.name = "Stampfill ORB (5m)"
+            strategy = legacy
+            session.flush()
     if strategy is None:
         strategy = Strategy(
-            key=DAYMARK_ORB_KEY,
+            key=STAMPFILL_ORB_KEY,
             name="Stampfill ORB (5m)",
             description=(
                 "Long-only opening-range breakout on 5-minute bars with VWAP and volume filters. "
@@ -55,6 +64,9 @@ def ensure_daymark_orb_strategy(session: Session) -> tuple[Strategy, StrategyVer
         )
         session.add(strategy)
         session.flush()
+    elif strategy.name != "Stampfill ORB (5m)" or strategy.key != STAMPFILL_ORB_KEY:
+        strategy.key = STAMPFILL_ORB_KEY
+        strategy.name = "Stampfill ORB (5m)"
     version = (
         session.query(StrategyVersion)
         .filter_by(strategy_id=strategy.id, is_active=True)
@@ -86,6 +98,11 @@ def ensure_daymark_orb_strategy(session: Session) -> tuple[Strategy, StrategyVer
         version.config_json = json.dumps(config, sort_keys=True)
         version.is_active = True
     return strategy, version
+
+
+def ensure_daymark_orb_strategy(session: Session) -> tuple[Strategy, StrategyVersion]:
+    """Back-compat alias for ensure_stampfill_orb_strategy."""
+    return ensure_stampfill_orb_strategy(session)
 
 
 def _snapshot(session: Session, account: Account, instrument: Instrument, quote) -> AccountSnapshot:
@@ -200,7 +217,7 @@ def propose_orb_to_desk(
             "source_symbol": symbol,
             "desk_symbol": mapped,
         },
-        research={"source": "daymark_orb_bot", "chart_url": chart_url(mapped)},
+        research={"source": "stampfill_orb_bot", "chart_url": chart_url(mapped)},
         status="generated",
         created_at=utcnow(),
     )

@@ -58,6 +58,10 @@ def _ensure_strategies(session: Session) -> None:
     now = utcnow()
     for item in STRATEGY_LIBRARY:
         strategy = session.query(Strategy).filter_by(key=item["key"]).one_or_none()
+        if strategy is None and item["key"] == "stampfill_orb":
+            strategy = session.query(Strategy).filter_by(key="daymark_orb").one_or_none()
+            if strategy is not None:
+                strategy.key = "stampfill_orb"
         if strategy is None:
             strategy = Strategy(
                 key=item["key"],
@@ -68,6 +72,10 @@ def _ensure_strategies(session: Session) -> None:
             )
             session.add(strategy)
             session.flush()
+        else:
+            strategy.name = item["name"]
+            strategy.description = item["description"]
+            strategy.enabled = True
         version = (
             session.query(StrategyVersion)
             .filter_by(strategy_id=strategy.id, version=1)
