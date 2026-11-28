@@ -89,7 +89,7 @@ export function Brokers() {
     <section>
       <header className="page-head">
         <div>
-          <p className="kicker">Paper only</p>
+          <p className="kicker">Credentials</p>
           <h1>Broker connections</h1>
           <p>Save keys locally, test connectivity, keep live trading off.</p>
         </div>

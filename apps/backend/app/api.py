@@ -222,7 +222,7 @@ def dashboard(session: Session = Depends(get_db)) -> dict:
         "pending_approvals": pending,
         "broker": {
             "name": "paper",
-            "status": "paper",
+            "status": "connected",
             "connected": True,
             "live_trading": False,
             "capabilities": paper.capabilities(),

@@ -1,4 +1,4 @@
-"""FastAPI entrypoint for the Stampfill paper trading desk."""
+"""FastAPI entrypoint for the Stampfill trading desk."""
 
 from __future__ import annotations
 

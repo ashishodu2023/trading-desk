@@ -1,4 +1,4 @@
-"""Relational schema for the Daymark approval desk.
+"""Relational schema for the Stampfill approval desk.
 
 Money, prices, and quantities use NUMERIC. Timestamps are timezone-aware UTC.
 The same metadata is applied to SQLite and PostgreSQL.
@@ -14,6 +14,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -80,6 +81,7 @@ class Instrument(Base):
 
 class MarketQuote(Base):
     __tablename__ = "market_quotes"
+    __table_args__ = (Index("ix_market_quotes_instrument_as_of", "instrument_id", "as_of"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), nullable=False, index=True)
@@ -96,6 +98,7 @@ class MarketQuote(Base):
 
 class MarketBar(Base):
     __tablename__ = "market_bars"
+    __table_args__ = (Index("ix_market_bars_instrument_time", "instrument_id", "bar_time"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), nullable=False, index=True)
@@ -137,6 +140,7 @@ class Signal(Base):
     """A strategy idea. Creating a signal does not create an order."""
 
     __tablename__ = "signals"
+    __table_args__ = (Index("ix_signals_account_created", "account_id", "created_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     strategy_version_id: Mapped[int] = mapped_column(ForeignKey("strategy_versions.id"), nullable=False)
@@ -173,6 +177,7 @@ class RiskProfile(Base):
 
 class TradeProposal(Base):
     __tablename__ = "trade_proposals"
+    __table_args__ = (Index("ix_trade_proposals_status_expires", "status", "expires_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), nullable=False, index=True)
@@ -201,6 +206,7 @@ class TradeProposal(Base):
 
 class Approval(Base):
     __tablename__ = "approvals"
+    __table_args__ = (Index("ix_approvals_proposal_created", "proposal_id", "created_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     proposal_id: Mapped[int] = mapped_column(ForeignKey("trade_proposals.id"), nullable=False, index=True)
@@ -213,6 +219,7 @@ class Approval(Base):
 
 class Order(Base):
     __tablename__ = "orders"
+    __table_args__ = (Index("ix_orders_account_status", "account_id", "status"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), nullable=False, index=True)

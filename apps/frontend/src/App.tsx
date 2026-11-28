@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api, Dashboard as DashboardData } from "./api";
 import { money, pnlClass, signed } from "./format";
 import { Tick } from "./components/Tick";
+import { useVisibleInterval } from "./hooks/useVisibleInterval";
 import { Approvals } from "./pages/Approvals";
 import { Audit } from "./pages/Audit";
 import { Backtest } from "./pages/Backtest";
@@ -47,33 +48,29 @@ const LINKS: { id: View; label: string }[] = [
 function Tape() {
   const [data, setData] = useState<DashboardData | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const next = await api.dashboard();
-        if (!cancelled) setData(next);
-      } catch {
-        if (!cancelled) setData(null);
-      }
+  const load = useCallback(async () => {
+    try {
+      setData(await api.dashboard());
+    } catch {
+      setData(null);
     }
-    void load();
-    const timer = window.setInterval(() => void load(), 3000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
   }, []);
 
+  useVisibleInterval(() => {
+    void load();
+  }, 12_000);
+
   const account = data?.account;
+  const feedSource = data?.feed.source;
+  const publicFeed = feedSource === "yahoo" || feedSource === "alpaca";
   return (
     <header className="tape">
       <div>
-        <b>PAPER / DELAYED</b>
+        <b>{publicFeed ? `MARKET · ${feedSource.toUpperCase()}` : "DELAYED"}</b>
         <p>
           {data ? `${data.feed.timezone} · ${data.feed.session} · ${data.feed.session_label}` : "Stampfill"}
           {" · "}
-          {(data?.feed.disclaimer ?? "Paper delayed quotes. Not a live entitled feed.").replace(/\bDemo\b/gi, "Paper")}
+          {(data?.feed.disclaimer ?? "Delayed quotes. Not a live entitled feed.").replace(/\bDemo\b/gi, "Delayed")}
         </p>
       </div>
       <div className="book-pills">
@@ -82,8 +79,7 @@ function Tape() {
         <span className={`pill ${account ? pnlClass(account.today_pnl) : ""}`}>
           P&L <Tick value={account ? signed(account.today_pnl) : "—"} />
         </span>
-        <span className="pill hot">Paper only</span>
-        <span className="pill">Broker paper</span>
+        <span className="pill hot">Approval required</span>
       </div>
     </header>
   );

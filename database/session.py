@@ -82,6 +82,22 @@ def _ensure_columns() -> None:
             connection.execute(text(statement))
 
 
+def _ensure_perf_indexes() -> None:
+    from sqlalchemy import text
+
+    statements = [
+        "CREATE INDEX IF NOT EXISTS ix_market_quotes_instrument_as_of ON market_quotes (instrument_id, as_of)",
+        "CREATE INDEX IF NOT EXISTS ix_market_bars_instrument_time ON market_bars (instrument_id, bar_time)",
+        "CREATE INDEX IF NOT EXISTS ix_trade_proposals_status_expires ON trade_proposals (status, expires_at)",
+        "CREATE INDEX IF NOT EXISTS ix_orders_account_status ON orders (account_id, status)",
+        "CREATE INDEX IF NOT EXISTS ix_signals_account_created ON signals (account_id, created_at)",
+        "CREATE INDEX IF NOT EXISTS ix_approvals_proposal_created ON approvals (proposal_id, created_at)",
+    ]
+    with engine.begin() as connection:
+        for statement in statements:
+            connection.execute(text(statement))
+
+
 def init_db() -> None:
     from database.models import Base, SchemaMigration
     from services.util import utcnow
@@ -89,9 +105,10 @@ def init_db() -> None:
     get_engine()
     Base.metadata.create_all(engine)
     _ensure_columns()
+    _ensure_perf_indexes()
     session = get_sessionmaker()()
     try:
-        for version in ("001_initial", "002_platform", "003_edges"):
+        for version in ("001_initial", "002_platform", "003_edges", "004_perf"):
             existing = session.query(SchemaMigration).filter_by(version=version).one_or_none()
             if existing is None:
                 session.add(SchemaMigration(version=version, applied_at=utcnow()))

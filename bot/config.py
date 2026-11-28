@@ -1,4 +1,4 @@
-"""Load Daymark strategy config from config/strategy.json."""
+"""Load Stampfill strategy config from config/strategy.json."""
 
 from __future__ import annotations
 

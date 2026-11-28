@@ -101,9 +101,12 @@ export function OrbChart({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [sym, setSym] = useState(symbol.toUpperCase());
+  const [draft, setDraft] = useState(symbol.toUpperCase());
 
   useEffect(() => {
-    setSym(symbol.toUpperCase());
+    const next = symbol.toUpperCase();
+    setSym(next);
+    setDraft(next);
   }, [symbol]);
 
   useEffect(() => {
@@ -223,7 +226,7 @@ export function OrbChart({
       {!compact && (
         <div className="split">
           <div>
-            <p className="kicker">ORB · paper</p>
+            <p className="kicker">ORB · any symbol</p>
             <h2>{sym} chart</h2>
           </div>
           <form
@@ -231,16 +234,17 @@ export function OrbChart({
             style={{ marginTop: 0 }}
             onSubmit={(event) => {
               event.preventDefault();
-              const next = sym.trim().toUpperCase() || "SPY";
+              const next = draft.trim().toUpperCase() || "SPY";
+              setDraft(next);
               setSym(next);
             }}
           >
             <label className="chart-symbol">
               Symbol
               <input
-                value={sym}
-                maxLength={8}
-                onChange={(event) => setSym(event.target.value.toUpperCase())}
+                value={draft}
+                maxLength={12}
+                onChange={(event) => setDraft(event.target.value.toUpperCase())}
                 aria-label="Chart symbol"
               />
             </label>

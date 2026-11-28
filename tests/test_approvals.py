@@ -113,7 +113,7 @@ def test_api_approve_is_idempotent(client):
     assert orders.status_code == 200
     assert len(orders.json()["orders"]) == 1
     dashboard = client.get("/api/dashboard")
-    assert dashboard.json()["broker"]["status"] == "paper"
+    assert dashboard.json()["broker"]["status"] == "connected"
     assert dashboard.json()["broker"]["live_trading"] is False
     assert dashboard.json()["live_trading"] is False
 

@@ -32,7 +32,7 @@ def _alpaca_get(path: str, params: dict[str, str] | None = None) -> dict[str, An
             "APCA-API-KEY-ID": _clean(os.environ.get("ALPACA_API_KEY")),
             "APCA-API-SECRET-KEY": _clean(os.environ.get("ALPACA_SECRET_KEY")),
             "Accept": "application/json",
-            "User-Agent": "daymark-public-feed/0.1",
+            "User-Agent": "stampfill-public-feed/0.1",
         },
     )
     with urlopen(req, timeout=8) as resp:
@@ -85,7 +85,7 @@ def _yahoo_chart_quote(symbol: str) -> dict[str, Any]:
         f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
         "?interval=1m&range=1d&includePrePost=false"
     )
-    req = Request(url, headers={"User-Agent": "daymark-public-feed/0.1"})
+    req = Request(url, headers={"User-Agent": "stampfill-public-feed/0.1"})
     with urlopen(req, timeout=8) as resp:
         payload = json.loads(resp.read().decode("utf-8"))
     result = (payload.get("chart") or {}).get("result") or []
@@ -135,7 +135,10 @@ def yahoo_latest_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
     return out
 
 
-def fetch_latest_quotes(symbols: list[str]) -> tuple[dict[str, dict[str, Any]], str]:
+QUOTES_TTL_SECONDS = 8.0
+
+
+def _fetch_latest_quotes_uncached(symbols: list[str]) -> tuple[dict[str, dict[str, Any]], str]:
     """Prefer Alpaca data API when keyed; otherwise Yahoo. Raises if both fail."""
     errors: list[str] = []
     if alpaca_data_configured():
@@ -154,6 +157,15 @@ def fetch_latest_quotes(symbols: list[str]) -> tuple[dict[str, dict[str, Any]], 
     except (HTTPError, URLError, TimeoutError, RuntimeError, OSError, ValueError, KeyError, json.JSONDecodeError) as err:
         errors.append(f"yahoo: {err}")
     raise RuntimeError("; ".join(errors) or "public quotes unavailable")
+
+
+def fetch_latest_quotes(symbols: list[str]) -> tuple[dict[str, dict[str, Any]], str]:
+    from services.market_data.ttl_cache import cached
+
+    key_symbols = tuple(sorted({s.upper() for s in symbols if s}))
+    if not key_symbols:
+        return {}, "yahoo"
+    return cached(("quotes", key_symbols), QUOTES_TTL_SECONDS, lambda: _fetch_latest_quotes_uncached(list(key_symbols)))
 
 
 def alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 100) -> dict[str, Any]:

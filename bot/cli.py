@@ -79,13 +79,13 @@ def cmd_status(_: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m bot",
-        description="Daymark ORB paper bot (no live orders by default)",
+        description="Stampfill ORB paper bot (no live orders by default)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     demo = sub.add_parser(
         "demo",
-        help="Offline breakout replay → Daymark approval-desk proposal (no live orders)",
+        help="Offline breakout replay → Stampfill approval-desk proposal (no live orders)",
     )
     demo.add_argument("--equity", default="10000", help="Account equity (default 10000)")
     demo.add_argument(

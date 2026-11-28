@@ -345,7 +345,7 @@ def alpaca_paper_order(body: AlpacaPaperOrderIn, session: Session = Depends(get_
 
 @router.post("/orb/demo-propose")
 def orb_demo_propose(session: Session = Depends(get_db)) -> dict:
-    """Run the offline Daymark ORB demo and mint a hashed approval-desk proposal."""
+    """Run the offline ORB sample and mint a hashed approval-desk proposal."""
     payload = run_orb_demo_to_proposal(session)
     proposal = payload.get("proposal") or {}
     from apps.backend.app.api import _proposal_payload, _symbol_map
@@ -377,10 +377,23 @@ def chart_desk_info(symbol: str = "SPY") -> dict:
 
 @router.get("/bars")
 def chart_bars(symbol: str = "SPY") -> dict:
-    """5m RTH bars for the in-app ORB chart (Yahoo with offline paper-sample fallback)."""
+    """5m RTH bars for the in-app ORB chart (any symbol; Yahoo with offline fallback)."""
     from services.chart_bars import load_bars
+    from services.market_data.symbols import normalize_symbol
 
-    return load_bars(symbol)
+    cleaned = normalize_symbol(symbol, default="SPY")
+    if cleaned is None:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_SYMBOL", "message": "Symbol must be a ticker like SPY or BRK.B."},
+        )
+    try:
+        return load_bars(cleaned)
+    except ValueError as err:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_SYMBOL", "message": str(err)},
+        ) from err
 
 
 @router.post("/cycles/targeted")

@@ -46,8 +46,8 @@ export function Markets() {
       </header>
       <ErrorBanner message={error} />
       <OrbChart symbol={focus} height={300} compact />
-      {rows.length === 0 && !error && <EmptyState title="No markets" detail="The market catalog has not loaded." />}
-      <p className="muted">{note.replace(/\b[Dd]emo\b/g, "paper")}</p>
+      {rows.length === 0 && !error && <EmptyState title="No markets" detail="The market catalog is empty or has not loaded." />}
+      <p className="muted">{note.replace(/\b[Dd]emo\b/g, "delayed")}</p>
       <div className="table-wrap">
       <table>
         <thead>

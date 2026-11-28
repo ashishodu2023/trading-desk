@@ -1,4 +1,4 @@
-"""Opening-range breakout signal rules for Daymark."""
+"""Opening-range breakout signal rules for Stampfill."""
 
 from __future__ import annotations
 

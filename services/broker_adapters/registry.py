@@ -76,8 +76,8 @@ def list_brokers(paper_connected: bool = True) -> list[dict]:
             "id": "paper",
             "status": "connected" if paper_connected else "not_connected",
             "live_trading": False,
-            "label": "Stampfill paper book",
-            "mode": "paper",
+            "label": "Stampfill local book",
+            "mode": "local",
         }
     ]
     for name in NOT_CONNECTED:
@@ -114,10 +114,13 @@ def list_brokers(paper_connected: bool = True) -> list[dict]:
 
 
 def get_adapter(name: str, session: Session, account_id: int):
-    if name == "paper":
+    cleaned = (name or "").strip().lower()
+    if not cleaned:
+        return UnavailableBroker("missing")
+    if cleaned == "paper":
         adapter = PaperBroker(session, account_id)
         adapter.connect()
         return adapter
-    if name == "alpaca" and credentials_configured():
+    if cleaned == "alpaca" and credentials_configured():
         return AlpacaPaperBroker()
-    return UnavailableBroker(name)
+    return UnavailableBroker(cleaned)

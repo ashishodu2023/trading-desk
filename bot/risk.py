@@ -1,4 +1,4 @@
-"""Risk gates for Daymark ORB paper trades."""
+"""Risk gates for Stampfill ORB paper trades."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def evaluate_entry(
     state: PortfolioState,
     config: dict[str, Any],
 ) -> RiskDecision:
-    """Apply Daymark risk caps before a new paper entry."""
+    """Apply Stampfill risk caps before a new local entry."""
     risk_cfg = config.get("risk", {})
     pdt_cfg = config.get("pdt", {})
 

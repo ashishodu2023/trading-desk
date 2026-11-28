@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api, Dashboard as DashboardData } from "../api";
 import { Tick } from "../components/Tick";
 import { EmptyState, ErrorBanner } from "../components/States";
+import { useVisibleInterval } from "../hooks/useVisibleInterval";
 import { money, pnlClass, signed, shares } from "../format";
 
 export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) {
@@ -9,20 +10,18 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       setData(await api.dashboard());
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Dashboard failed");
     }
-  }
-
-  useEffect(() => {
-    void load();
-    const timer = window.setInterval(() => void load(), 3000);
-    return () => window.clearInterval(timer);
   }, []);
+
+  useVisibleInterval(() => {
+    void load();
+  }, 12_000);
 
   async function runCycle() {
     setBusy(true);
@@ -62,14 +61,16 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
         </div>
         <div className="row" style={{ marginTop: 0 }}>
           <button className="btn" onClick={() => void runOrbDemo()} disabled={busy}>
-            {busy ? "Running…" : "ORB paper propose"}
+            {busy ? "Running…" : "ORB propose"}
           </button>
           <button className="btn primary" onClick={() => void runCycle()} disabled={busy}>
-            {busy ? "Running…" : "Run paper cycle"}
+            {busy ? "Running…" : "Run cycle"}
           </button>
         </div>
       </div>
       <ErrorBanner message={error} />
+      {!data && !error && <EmptyState title="Loading desk" detail="Fetching account, positions, and broker registry." />}
+      {!data && error && <EmptyState title="Dashboard unavailable" detail="The desk could not load. Check the API, then refresh." />}
       <div className="grid">
         <article className="card">
           <span className="label">Account equity</span>
@@ -84,8 +85,8 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
           <strong className={data ? pnlClass(data.account.today_pnl) : ""}><Tick value={data ? signed(data.account.today_pnl) : "—"} /></strong>
         </article>
         <article className="card">
-          <span className="label">Broker status</span>
-          <strong>Paper</strong>
+          <span className="label">Local book</span>
+          <strong>{data?.broker.connected ? "Connected" : "—"}</strong>
         </article>
       </div>
       <div className="stack">
@@ -97,7 +98,7 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
             </button>
           </div>
           {data && data.positions.length === 0 && (
-            <EmptyState title="Flat book" detail="Approve a proposal to open a paper position. Nothing here is a live order." />
+            <EmptyState title="Flat book" detail="Approve a proposal to open a position. Nothing here is a live order." />
           )}
           {data && data.positions.length > 0 && (
             <table>

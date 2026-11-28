@@ -248,7 +248,7 @@ def approve_proposal(session: Session, proposal_id: int, presented_hash: str, us
     feed = refresh_feed(session, now)
     quote = latest_quote(session, proposal.instrument_id)
     if quote is None:
-        return ActionResult(False, "NO_QUOTE", "No demo quote is available.", proposal.id, proposal.status, proposal.proposal_hash)
+        return ActionResult(False, "NO_QUOTE", "No quote is available.", proposal.id, proposal.status, proposal.proposal_hash)
     age = (as_utc(now) - as_utc(quote.as_of)).total_seconds()
     if age > get_settings().quote_max_age_seconds:
         _audit(session, user.email, "approve_rejected_stale_quote", proposal, {"age_seconds": age})
@@ -448,7 +448,7 @@ def edit_proposal(
     feed = refresh_feed(session, now)
     quote = latest_quote(session, proposal.instrument_id)
     if quote is None:
-        return ActionResult(False, "NO_QUOTE", "No demo quote is available.", proposal.id, proposal.status, proposal.proposal_hash)
+        return ActionResult(False, "NO_QUOTE", "No quote is available.", proposal.id, proposal.status, proposal.proposal_hash)
     reference = D(quote.ask) if proposal.side == "BUY" else D(quote.bid)
     if proposal.side == "BUY" and not (stop < reference and target > reference):
         return ActionResult(

@@ -63,7 +63,7 @@ def test_paper_account_and_positions(monkeypatch):
         return httpx.Response(404)
 
     summary = alpaca_summary(AlpacaPaperBroker(_client(handler)))
-    assert summary["status"] == "paper"
+    assert summary["status"] == "connected"
     assert summary["connected"] is True
     assert summary["live_trading"] is False
     assert summary["account"]["equity"] == "140.00"
