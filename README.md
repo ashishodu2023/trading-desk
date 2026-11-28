@@ -15,6 +15,20 @@ Also available at [https://www.stampfill.com](https://www.stampfill.com). The Re
 
 This is not financial advice. You can lose money, including everything deposited in a broker or agent account.
 
+### Stampfill desk
+
+<p align="center">
+  <img src="docs/screenshots/01-dashboard.png" alt="Stampfill dashboard" width="900" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/05-approvals.png" alt="Stampfill approvals" width="900" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/11-brokers.png" alt="Stampfill brokers" width="900" />
+</p>
+
 ## How a trade moves
 
 1. The ORB bot (`python -m bot demo|scan`) or a desk strategy writes a signal. A signal never places an order.
