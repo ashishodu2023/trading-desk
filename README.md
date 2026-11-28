@@ -164,11 +164,13 @@ Copy the public API base URL (no trailing slash), e.g. `https://stampfill-api.up
 2. Set **Root Directory** to `apps/frontend` (uses `apps/frontend/vercel.json`).
 3. Framework Preset: Vite. Build `npm run build`, output `dist`.
 4. Environment variable (Production + Preview) — **required**:
-   - `VITE_API_BASE` = `https://YOUR-SERVICE.up.railway.app` (Railway API URL from step 1; **no trailing slash**).
+   - `VITE_API_BASE` = `https://YOUR-SERVICE.up.railway.app`
+   - **Must include `https://`.** A host-only value (no scheme) is treated as a relative path on Vercel and returns `index.html` → `Unexpected token '<'`.
+   - No trailing slash and no `/api` suffix.
    - Vite inlines this at **build** time. After adding or changing it, trigger **Redeploy**.
-   - Vercel builds fail fast if `VITE_API_BASE` is missing (`VERCEL=1`).
+   - Vercel builds fail fast if `VITE_API_BASE` is missing (`VERCEL=1`); host-only values are normalized to `https://…` at build/runtime.
 5. Deploy. Optionally add domain `stampfill.com` / `www.stampfill.com` in Vercel → Domains.
-6. Smoke: DevTools → Network should show `/api/...` requests to the **Railway** host, not `stampfill.com`. `GET https://YOUR-SERVICE.up.railway.app/api/health` must return JSON.
+6. Smoke: DevTools → Network should show `/api/...` requests to `https://…up.railway.app`, not a path under `stampfill.com`. `GET https://YOUR-SERVICE.up.railway.app/api/health` must return JSON.
 7. If you use a custom Vercel URL outside `*.vercel.app`, add it to Railway `CORS_ORIGINS`.
 
 **CLI (needs your token — not available in this agent):**

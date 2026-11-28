@@ -146,20 +146,39 @@ export type ActionResponse = {
 
 const MISSING_API_BASE =
   "VITE_API_BASE is not set. In Vercel → Project → Settings → Environment Variables, " +
-  "set VITE_API_BASE to your Railway API URL with no trailing slash " +
+  "set VITE_API_BASE to your Railway API URL including https:// and with no trailing slash " +
   "(example: https://YOUR-SERVICE.up.railway.app), then Redeploy. " +
   "Locally leave it unset so Vite proxies /api to http://127.0.0.1:8000.";
 
 const NON_JSON_API =
-  "API returned HTML instead of JSON. The browser likely called the Vercel SPA " +
-  "(/api → index.html) because VITE_API_BASE was missing at build time, or the " +
-  "Railway API returned an error page. Set VITE_API_BASE to the Railway API origin " +
-  "(no trailing slash) and redeploy the frontend.";
+  "API returned HTML instead of JSON. Usually VITE_API_BASE is missing the https:// scheme " +
+  "(host-only values become relative paths on stampfill.com and hit the Vercel SPA), " +
+  "or the Railway API returned an error page. Use https://YOUR-SERVICE.up.railway.app " +
+  "(no trailing slash) and Redeploy.";
+
+/** Normalize host-only values so the browser does not treat them as relative paths. */
+export function normalizeApiBase(raw: string): string {
+  let value = String(raw ?? "").trim();
+  if (!value) return "";
+  // Strip accidental wrapping quotes from dashboard copy/paste.
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  value = value.replace(/\/+$/, "");
+  if (!value) return "";
+  if (!/^https?:\/\//i.test(value)) {
+    value = `https://${value.replace(/^\/+/, "")}`;
+  }
+  // Common mistake: paste the health URL or /api suffix.
+  value = value.replace(/\/api(?:\/.*)?$/i, "");
+  return value.replace(/\/+$/, "");
+}
 
 function resolveApiBase(): string {
-  return String(import.meta.env.VITE_API_BASE ?? "")
-    .trim()
-    .replace(/\/+$/, "");
+  return normalizeApiBase(String(import.meta.env.VITE_API_BASE ?? ""));
 }
 
 const BASE = resolveApiBase();

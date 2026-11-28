@@ -1,5 +1,41 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+
+/** Keep in sync with apps/frontend/src/api.ts normalizeApiBase. */
+function normalizeApiBase(raw: string): string {
+  let value = String(raw ?? "").trim();
+  if (!value) return "";
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  value = value.replace(/\/+$/, "");
+  if (!value) return "";
+  if (!/^https?:\/\//i.test(value)) {
+    value = `https://${value.replace(/^\/+/, "")}`;
+  }
+  value = value.replace(/\/api(?:\/.*)?$/i, "");
+  return value.replace(/\/+$/, "");
+}
+
+function stampfillApiBasePlugin(): Plugin {
+  return {
+    name: "stampfill-normalize-vite-api-base",
+    config() {
+      const raw = process.env.VITE_API_BASE;
+      if (raw == null || !String(raw).trim()) return;
+      const normalized = normalizeApiBase(raw);
+      if (normalized !== String(raw).trim().replace(/\/+$/, "")) {
+        console.warn(
+          `[stampfill] Normalized VITE_API_BASE ${JSON.stringify(raw)} → ${JSON.stringify(normalized)}`,
+        );
+      }
+      process.env.VITE_API_BASE = normalized;
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   // Vercel sets VERCEL=1. Fail the build early instead of shipping a desk that
@@ -8,22 +44,33 @@ export default defineConfig(({ mode }) => {
     throw new Error(
       "VITE_API_BASE must be set for Vercel builds. " +
         "Vercel → Project → Settings → Environment Variables → VITE_API_BASE = " +
-        "https://YOUR-SERVICE.up.railway.app (no trailing slash). Then Redeploy.",
+        "https://YOUR-SERVICE.up.railway.app (include https://, no trailing slash). Then Redeploy.",
     );
   }
 
   if (mode === "production") {
-    const base = String(process.env.VITE_API_BASE ?? "").trim();
-    if (base && !/^https?:\/\//i.test(base)) {
-      throw new Error(
-        `VITE_API_BASE must be an absolute http(s) URL (got ${JSON.stringify(base)}). ` +
-          "Do not use a relative path; the Vercel host has no /api backend.",
-      );
+    const normalized = normalizeApiBase(String(process.env.VITE_API_BASE ?? ""));
+    if (normalized) {
+      process.env.VITE_API_BASE = normalized;
+      try {
+        // eslint-disable-next-line no-new
+        new URL(normalized);
+      } catch {
+        throw new Error(
+          `VITE_API_BASE must be an absolute http(s) URL (got ${JSON.stringify(process.env.VITE_API_BASE)}).`,
+        );
+      }
+      if (!/^https?:\/\//i.test(normalized)) {
+        throw new Error(
+          `VITE_API_BASE must include https:// (got ${JSON.stringify(process.env.VITE_API_BASE)}). ` +
+            "A host-only value is treated as a relative path on Vercel and returns index.html.",
+        );
+      }
     }
   }
 
   return {
-    plugins: [react()],
+    plugins: [stampfillApiBasePlugin(), react()],
     server: {
       host: "127.0.0.1",
       port: 5173,
