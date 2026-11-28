@@ -114,6 +114,34 @@ DATABASE_URL=postgresql+psycopg://trading:trading@127.0.0.1:5432/trading \
   PYTHONPATH=. uvicorn apps.backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
+## Deploy on Railway
+
+One web service builds the React desk and serves it from FastAPI (`Dockerfile` + `railway.json`). Live trading stays hard-off. SQLite is fine for a first deploy; attach Railway Postgres and set `DATABASE_URL` when you want persistence (Heroku-style `postgres://` / `postgresql://` URLs are normalized to `postgresql+psycopg://`).
+
+Do not commit secrets. Put tokens and broker keys only in Railway (or Cursor) environment variables.
+
+### Option A — Railway CLI (token required)
+
+1. Create a Railway account and a project linked to `ashishodu2023/trading-desk`.
+2. Add a Cursor / shell secret named `RAILWAY_TOKEN` (Project Token or Account Token from Railway → Account → Tokens). Never paste the token into chat.
+3. Then:
+
+```bash
+npm i -g @railway/cli
+railway login --token "$RAILWAY_TOKEN"   # or: export RAILWAY_TOKEN=...
+railway link                              # select the Daymark project
+railway up                                # deploys this repo
+railway domain                            # generate a public *.up.railway.app URL
+```
+
+Optional vars on the service: `DATABASE_URL` (Railway Postgres plugin). Do not set any live-trading flags; the app ignores them.
+
+### Option B — Railway dashboard (no CLI)
+
+1. New Project → Deploy from GitHub → `ashishodu2023/trading-desk` → `main`.
+2. Railway detects `railway.json` / `Dockerfile`.
+3. Generate a domain. Open `/api/health` (expects `"live_trading": false`) then `/` for the desk.
+
 ## Layout
 
 - `bot/` — Daymark ORB CLI (`demo`, `scan`, `check`, `status`)

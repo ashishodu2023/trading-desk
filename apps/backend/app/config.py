@@ -8,6 +8,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = ROOT / "data"
+FRONTEND_DIST = ROOT / "apps" / "frontend" / "dist"
+
+
+def normalize_database_url(url: str) -> str:
+    """Accept Railway/Heroku-style postgres URLs for SQLAlchemy + psycopg."""
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://") :]
+    if url.startswith("postgresql://") and "+psycopg" not in url.split("://", 1)[0]:
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
 
 
 @dataclass(frozen=True)
@@ -26,6 +36,8 @@ def get_settings() -> Settings:
     if not url:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         url = f"sqlite:///{DATA_DIR / 'trading.db'}"
+    else:
+        url = normalize_database_url(url)
     return Settings(
         database_url=url,
         proposal_ttl_seconds=int(os.environ.get("PROPOSAL_TTL_SECONDS", "30")),
