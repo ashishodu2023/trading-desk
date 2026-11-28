@@ -68,7 +68,7 @@ function Tape() {
       <div>
         <b>DEMO / DELAYED</b>
         <p>
-          {data ? `${data.feed.timezone} · ${data.feed.session} · ${data.feed.session_label}` : "Paper book"}
+          {data ? `${data.feed.timezone} · ${data.feed.session} · ${data.feed.session_label}` : "Daymark"}
           {" · "}
           {data?.feed.disclaimer ?? "Synthetic quotes. Not a live entitled feed."}
         </p>
@@ -92,8 +92,8 @@ export function App() {
     <div className="shell">
       <aside className="rail">
         <div className="brand">
-          <strong>Paper</strong>
-          <span>Approval desk</span>
+          <strong>Daymark</strong>
+          <span>Review before fill</span>
         </div>
         <nav>
           {LINKS.map((link) => (

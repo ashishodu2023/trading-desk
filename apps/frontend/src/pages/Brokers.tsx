@@ -30,7 +30,7 @@ export function Brokers() {
       const payload = await api.proposals();
       const approved = payload.proposals.find((row: Proposal) => row.status === "approved");
       if (!approved) {
-        setError("No approved proposal is available. Approve one on this desk first.");
+        setError("No approved proposal is available. Approve one in Daymark first.");
         return;
       }
       const result = await api.alpacaPaperOrder(approved.id, approved.proposal_hash);
