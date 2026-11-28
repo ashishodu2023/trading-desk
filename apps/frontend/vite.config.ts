@@ -38,13 +38,25 @@ function stampfillApiBasePlugin(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  // Vercel sets VERCEL=1. Fail the build early instead of shipping a desk that
-  // calls relative /api and parses index.html as JSON.
-  if (process.env.VERCEL === "1" && !String(process.env.VITE_API_BASE ?? "").trim()) {
+  // Fail Production deploys without an API origin. Preview may omit the env
+  // (PR #5 preview CI failed for that reason); runtime still surfaces a banner.
+  const onVercelProduction =
+    process.env.VERCEL === "1" && process.env.VERCEL_ENV === "production";
+  if (onVercelProduction && !String(process.env.VITE_API_BASE ?? "").trim()) {
     throw new Error(
-      "VITE_API_BASE must be set for Vercel builds. " +
+      "VITE_API_BASE must be set for Vercel Production builds. " +
         "Vercel → Project → Settings → Environment Variables → VITE_API_BASE = " +
-        "https://YOUR-SERVICE.up.railway.app (include https://, no trailing slash). Then Redeploy.",
+        "https://YOUR-SERVICE.up.railway.app (include https://, no trailing slash). Then Redeploy. " +
+        "Also enable the same value for Preview if you want PR previews to call Railway.",
+    );
+  }
+  if (
+    process.env.VERCEL === "1" &&
+    process.env.VERCEL_ENV === "preview" &&
+    !String(process.env.VITE_API_BASE ?? "").trim()
+  ) {
+    console.warn(
+      "[stampfill] VITE_API_BASE unset on Preview — desk will show an API-base banner until Preview env is set.",
     );
   }
 
