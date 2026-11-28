@@ -1,8 +1,6 @@
 # Stampfill
 
-[![CI](https://github.com/ashishodu2023/trading-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/ashishodu2023/trading-desk/actions/workflows/ci.yml)
-[![Vercel](https://img.shields.io/github/deployments/ashishodu2023/trading-desk/Production?label=vercel&logo=vercel)](https://stampfill.com)
-[![GitHub checks](https://img.shields.io/github/checks/ashishodu2023/trading-desk/main)](https://github.com/ashishodu2023/trading-desk/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/ashishodu2023/trading-desk/ci.yml?branch=main&label=CI)](https://github.com/ashishodu2023/trading-desk/actions/workflows/ci.yml)
 [![Last commit](https://img.shields.io/github/last-commit/ashishodu2023/trading-desk)](https://github.com/ashishodu2023/trading-desk/commits/main)
 [![Issues](https://img.shields.io/github/issues/ashishodu2023/trading-desk)](https://github.com/ashishodu2023/trading-desk/issues)
 [![Pull requests](https://img.shields.io/github/issues-pr/ashishodu2023/trading-desk)](https://github.com/ashishodu2023/trading-desk/pulls)
