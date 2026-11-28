@@ -37,6 +37,19 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
     }
   }
 
+  async function runOrbDemo() {
+    setBusy(true);
+    try {
+      await api.orbDemoPropose();
+      await load();
+      onOpenApprovals();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ORB demo propose failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section>
       <div className="page-head">
@@ -47,9 +60,14 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
             {data ? ` · bars ${data.feed.session_label}` : ""}
           </p>
         </div>
-        <button className="btn primary" onClick={() => void runCycle()} disabled={busy}>
-          {busy ? "Running…" : "Run demo cycle"}
-        </button>
+        <div className="row" style={{ marginTop: 0 }}>
+          <button className="btn" onClick={() => void runOrbDemo()} disabled={busy}>
+            {busy ? "Running…" : "ORB demo propose"}
+          </button>
+          <button className="btn primary" onClick={() => void runCycle()} disabled={busy}>
+            {busy ? "Running…" : "Run demo cycle"}
+          </button>
+        </div>
       </div>
       <ErrorBanner message={error} />
       <div className="grid">

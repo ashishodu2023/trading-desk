@@ -73,6 +73,25 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
     }
   }
 
+  async function runOrbDemo() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api.orbDemoPropose();
+      const id = result.proposal?.proposal_id;
+      setReceipt(
+        result.ok
+          ? `ORB demo minted proposal ${id ?? "—"}${result.chart_url ? ` · chart ${result.chart_url}` : ""}. Approve still required before any paper fill.`
+          : result.orb?.reason || "ORB demo did not mint a proposal.",
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ORB demo propose failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onApprove(proposal: Proposal) {
     setBusy(true);
     setError("");
@@ -133,9 +152,14 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
           <h1>Approval center</h1>
           <p>Approve, reject, and edit are separate actions. Approve rechecks the hash, the clock, the quote, and risk before a paper fill.</p>
         </div>
-        <button className="btn primary" disabled={busy} onClick={() => void runCycle()}>
-          {busy ? "Working…" : "Run demo cycle"}
-        </button>
+        <div className="row" style={{ marginTop: 0 }}>
+          <button className="btn" disabled={busy} onClick={() => void runOrbDemo()}>
+            {busy ? "Working…" : "ORB demo propose"}
+          </button>
+          <button className="btn primary" disabled={busy} onClick={() => void runCycle()}>
+            {busy ? "Working…" : "Run demo cycle"}
+          </button>
+        </div>
       </div>
       <ErrorBanner message={error} />
       {receipt && (
