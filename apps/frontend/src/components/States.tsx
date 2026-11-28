@@ -1,8 +1,8 @@
-export function ErrorBanner({ message }: { message: string }) {
+export function ErrorBanner({ message, title = "Request failed" }: { message: string; title?: string }) {
   if (!message) return null;
   return (
     <div className="state-error" role="alert">
-      <strong>Request failed</strong>
+      <strong>{title}</strong>
       <p>{message}</p>
     </div>
   );

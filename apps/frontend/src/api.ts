@@ -144,23 +144,78 @@ export type ActionResponse = {
   proposal: Proposal | null;
 };
 
-const BASE = import.meta.env.VITE_API_BASE ?? "";
+const MISSING_API_BASE =
+  "VITE_API_BASE is not set. In Vercel → Project → Settings → Environment Variables, " +
+  "set VITE_API_BASE to your Railway API URL with no trailing slash " +
+  "(example: https://YOUR-SERVICE.up.railway.app), then Redeploy. " +
+  "Locally leave it unset so Vite proxies /api to http://127.0.0.1:8000.";
+
+const NON_JSON_API =
+  "API returned HTML instead of JSON. The browser likely called the Vercel SPA " +
+  "(/api → index.html) because VITE_API_BASE was missing at build time, or the " +
+  "Railway API returned an error page. Set VITE_API_BASE to the Railway API origin " +
+  "(no trailing slash) and redeploy the frontend.";
+
+function resolveApiBase(): string {
+  return String(import.meta.env.VITE_API_BASE ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
+const BASE = resolveApiBase();
+
+/** Set in production builds when VITE_API_BASE was missing at build time. */
+export const apiBaseConfigError: string | null =
+  import.meta.env.PROD && !BASE ? MISSING_API_BASE : null;
+
+async function readJsonBody<T>(response: Response): Promise<T> {
+  const contentType = response.headers.get("content-type") ?? "";
+  const text = await response.text();
+  const trimmed = text.trimStart();
+  if (trimmed.startsWith("<") || (contentType.includes("text/html"))) {
+    throw new Error(`${NON_JSON_API} (HTTP ${response.status})`);
+  }
+  if (!trimmed) {
+    return {} as T;
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(
+      `Request failed: response was not valid JSON (HTTP ${response.status}). ` +
+        "Confirm VITE_API_BASE points at the Railway API and CORS allows this origin.",
+    );
+  }
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (apiBaseConfigError) {
+    throw new Error(apiBaseConfigError);
+  }
   const response = await fetch(`${BASE}${path}`, {
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     ...init,
   });
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
+    let body: { detail?: { message?: string } | string } = {};
+    try {
+      body = await readJsonBody(response);
+    } catch (err) {
+      if (err instanceof Error && /HTML instead of JSON|not valid JSON/.test(err.message)) {
+        throw err;
+      }
+      throw new Error(`Request failed (${response.status})`);
+    }
     const detail = body?.detail;
     const message =
       typeof detail === "object" && detail?.message
         ? String(detail.message)
-        : `Request failed (${response.status})`;
+        : typeof detail === "string"
+          ? detail
+          : `Request failed (${response.status})`;
     throw new Error(message);
   }
-  return response.json() as Promise<T>;
+  return readJsonBody<T>(response);
 }
 
 export const api = {

@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
-import { api, Dashboard as DashboardData } from "./api";
+import { api, apiBaseConfigError, Dashboard as DashboardData } from "./api";
 import { cashLabel, equityLabel, hasLiveBalances, pnlLabel } from "./balances";
+import { ErrorBanner } from "./components/States";
 import { pnlClass } from "./format";
 import { Tick } from "./components/Tick";
 import { useVisibleInterval } from "./hooks/useVisibleInterval";
@@ -113,6 +114,9 @@ export function App() {
       </aside>
       <main className="main">
         <Tape />
+        {apiBaseConfigError ? (
+          <ErrorBanner title="API base missing" message={apiBaseConfigError} />
+        ) : null}
         <div className="page" key={view}>
           {view === "dashboard" && <Dashboard onOpenApprovals={() => setView("approvals")} />}
           {view === "markets" && <Markets />}
