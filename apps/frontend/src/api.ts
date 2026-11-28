@@ -198,12 +198,47 @@ export const api = {
   kill: () => request<{ kill_switch: boolean; orders_created: number; liquidated: boolean; note: string }>("/api/risk/kill", { method: "POST" }),
   clearKill: () => request<{ kill_switch: boolean; note: string }>("/api/risk/clear-kill", { method: "POST" }),
   audit: () => request<{ events: AuditRow[] }>("/api/audit"),
-  brokers: () => request<{ brokers: BrokerRow[]; live_trading: boolean; credentials: boolean; alpaca_paper?: AlpacaPaper }>("/api/brokers"),
+  brokers: () =>
+    request<{
+      brokers: BrokerRow[];
+      live_trading: boolean;
+      credentials: boolean;
+      alpaca_paper?: AlpacaPaper;
+      chart_desk_url?: string;
+      product?: string;
+    }>("/api/brokers"),
+  saveBrokerCredentials: (brokerId: string, fields: Record<string, string>) =>
+    request<{ ok: boolean; message: string; credentials: boolean; live_trading: boolean }>(
+      `/api/brokers/${encodeURIComponent(brokerId)}/credentials`,
+      { method: "POST", body: JSON.stringify(fields) },
+    ),
+  testBroker: (brokerId: string, live_phrase_message?: string) =>
+    request<{ ok: boolean; message: string; live_trading: boolean; status?: string }>(
+      `/api/brokers/${encodeURIComponent(brokerId)}/test`,
+      {
+        method: "POST",
+        body: JSON.stringify(live_phrase_message ? { live_phrase_message } : {}),
+      },
+    ),
   alpacaPaperOrder: (proposal_id: number, proposal_hash: string) =>
     request<{ ok: boolean; message: string; live_trading: boolean }>("/api/brokers/alpaca/paper-order", {
       method: "POST",
       body: JSON.stringify({ proposal_id, proposal_hash }),
     }),
+  orbDemoPropose: () =>
+    request<{
+      ok: boolean;
+      proposal: {
+        proposal_id?: number;
+        proposal_hash?: string;
+        proposal_status?: string;
+        risk_outcome?: string;
+        chart_url?: string;
+      } | null;
+      orb?: { status?: string; reason?: string };
+      chart_url?: string;
+      live_trading: boolean;
+    }>("/api/orb/demo-propose", { method: "POST" }),
   backtests: () => request<{ backtests: BacktestRow[] }>("/api/backtests"),
   runBacktest: (strategyKey: string, symbol: string) =>
     request<BacktestResult>(`/api/backtests?strategy_key=${encodeURIComponent(strategyKey)}&symbol=${encodeURIComponent(symbol)}`, {
@@ -260,6 +295,8 @@ export type BrokerRow = {
   credentials?: boolean;
   mode?: string;
   message?: string;
+  fields?: string[];
+  supports_key_entry?: boolean;
 };
 
 export type AlpacaPaper = {

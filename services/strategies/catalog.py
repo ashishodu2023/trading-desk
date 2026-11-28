@@ -4,6 +4,21 @@ from __future__ import annotations
 
 STRATEGY_LIBRARY = [
     {
+        "key": "daymark_orb",
+        "name": "Daymark ORB (5m)",
+        "description": (
+            "Long-only opening-range breakout on 5-minute bars with VWAP and volume filters. "
+            "Wired from python -m bot into hashed approval-desk proposals. A signal never places an order."
+        ),
+        "config": {
+            "bar_timeframe": "5m",
+            "reward_r": "1.5",
+            "symbols": ["SPY", "QQQ", "AAPL", "IWM"],
+            "primary": "SPY",
+            "source": "bot.orb",
+        },
+    },
+    {
         "key": "orb",
         "name": "Opening Range Breakout",
         "description": "Buys a break of the first 15 one-minute bars. A signal never places an order.",

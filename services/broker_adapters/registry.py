@@ -6,11 +6,12 @@ from sqlalchemy.orm import Session
 
 from services.broker_adapters.alpaca_paper import AlpacaPaperBroker, credentials_configured
 from services.broker_adapters.base import BrokerNotConnected, LiveTradingDisabled
+from services.broker_adapters.credentials import has_credentials
 from services.broker_adapters.paper import PaperBroker
 
-NOT_CONNECTED = ("ibkr", "alpaca", "schwab", "oanda", "coinbase", "kraken")
+NOT_CONNECTED = ("ibkr", "alpaca", "schwab", "oanda", "coinbase", "kraken", "robinhood")
 
-# Capability stubs only. These names are not contacted.
+# Capability stubs only. These names are not contacted for live orders.
 STUB_ASSET_CLASSES = {
     "ibkr": ["equity", "etf", "option", "future", "forex"],
     "alpaca": ["equity", "etf", "crypto"],
@@ -18,6 +19,7 @@ STUB_ASSET_CLASSES = {
     "oanda": ["forex"],
     "coinbase": ["crypto"],
     "kraken": ["crypto"],
+    "robinhood": ["equity", "etf"],
 }
 
 
@@ -65,31 +67,50 @@ class UnavailableBroker:
 
 
 def list_brokers(paper_connected: bool = True) -> list[dict]:
+    from services.broker_adapters.credentials import apply_alpaca_env
+
+    apply_alpaca_env()
     alpaca_ready = credentials_configured()
     rows = [
         {
             "id": "paper",
             "status": "connected" if paper_connected else "not_connected",
             "live_trading": False,
-            "label": "Paper",
+            "label": "Daymark paper book",
+            "mode": "paper",
         }
     ]
     for name in NOT_CONNECTED:
+        saved = has_credentials(name)
         row = {
             "id": name,
             "status": "not_connected",
             "live_trading": False,
-            "label": name.upper(),
+            "label": "Robinhood MCP" if name == "robinhood" else name.upper(),
             "asset_classes": list(STUB_ASSET_CLASSES[name]),
-            "credentials": False,
+            "credentials": saved,
+            "supports_key_entry": True,
         }
         if name == "alpaca":
             row["mode"] = "paper"
-            row["credentials"] = alpaca_ready
+            row["credentials"] = alpaca_ready or saved
             row["message"] = (
                 "Paper credentials are set. Open Broker connections to reach the paper account."
-                if alpaca_ready
+                if (alpaca_ready or saved)
                 else "Paper credentials are not set"
+            )
+        elif name == "robinhood":
+            row["mode"] = "paper"
+            row["message"] = (
+                "Robinhood MCP stub. Live stays hard-off unless mode=live and the exact "
+                'phrase "place live orders" is present. Connectivity test probes MCP only.'
+            )
+        else:
+            row["mode"] = "stub"
+            row["message"] = (
+                "Credentials saved locally; connectivity test is a stub. Live trading stays off."
+                if saved
+                else "Enter API keys to save locally. Live trading stays off."
             )
         rows.append(row)
     return rows

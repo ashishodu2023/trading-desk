@@ -185,6 +185,12 @@ async function load() {
   }
 }
 
+function applyQuerySymbol() {
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = (params.get("symbol") || "").trim().toUpperCase();
+  if (fromQuery) symbolInput.value = fromQuery;
+}
+
 reloadBtn.addEventListener("click", load);
 symbolInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") load();
@@ -192,4 +198,5 @@ symbolInput.addEventListener("keydown", (e) => {
 window.addEventListener("resize", () => {
   // redraw last payload via reload is fine for desk scale
 });
+applyQuerySymbol();
 load();

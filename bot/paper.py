@@ -1,4 +1,4 @@
-"""Paper session helpers — never places broker orders."""
+"""Paper session helpers — ORB signals become desk proposals; never auto-live."""
 
 from __future__ import annotations
 
@@ -22,12 +22,70 @@ class PaperFill:
     rationale: str
 
 
+def _signal_dict(signal: OrbSignal) -> dict[str, Any]:
+    return {
+        "entry_ts": str(signal.entry_ts),
+        "entry_price": str(signal.entry_price),
+        "stop": str(signal.stop),
+        "target": str(signal.target),
+        "or_high": str(signal.or_high),
+        "or_low": str(signal.or_low),
+        "or_volume": signal.or_volume,
+        "bar_volume": signal.bar_volume,
+        "vwap": str(signal.vwap),
+        "stop_pct": str(signal.stop_pct),
+        "stop_pct_display": f"{signal.stop_pct:.4%}",
+        "rationale": signal.rationale,
+    }
+
+
+def _try_propose(
+    symbol: str,
+    signal: OrbSignal,
+    decision_shares: int,
+    config: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Push the ORB idea into the approval desk when the local DB is available."""
+    try:
+        from apps.backend.app.config import get_settings
+        from database.seed import seed
+        from database.session import configure, init_db, session_scope
+        from services.orb_bridge.propose import propose_orb_to_desk
+
+        # Re-bind to current DATABASE_URL (tests/monkeypatch may change it).
+        configure(get_settings().database_url)
+        init_db()
+        with session_scope() as session:
+            seed(session)
+            return propose_orb_to_desk(
+                session,
+                symbol=symbol,
+                entry_price=signal.entry_price,
+                stop=signal.stop,
+                target=signal.target,
+                stop_pct=signal.stop_pct,
+                reward_r=Decimal(str(config.get("exit", {}).get("reward_r", "1.5"))),
+                rationale=signal.rationale,
+                indicators=_signal_dict(signal),
+                orb_shares=decision_shares,
+            )
+    except Exception as exc:  # pragma: no cover — desk optional for pure CLI smoke
+        return {
+            "ok": False,
+            "status": "desk_unavailable",
+            "message": f"Could not reach approval desk: {exc}",
+            "live_trading": False,
+        }
+
+
 def run_symbol(
     symbol: str,
     bars: list[Bar],
     equity: Decimal,
     config: dict[str, Any],
     state: PortfolioState | None = None,
+    *,
+    propose: bool = True,
 ) -> dict[str, Any]:
     state = state or PortfolioState(equity=equity)
     signal = evaluate_orb(symbol, bars, config)
@@ -51,11 +109,8 @@ def run_symbol(
         target=signal.target,
         rationale=signal.rationale,
     )
-    state.open_names.append(symbol)
-    state.new_entries_today += 1
-    return {
+    base = {
         "symbol": symbol,
-        "status": "paper_entry",
         "fill": asdict(fill),
         "risk": {
             "shares": decision.shares,
@@ -63,30 +118,46 @@ def run_symbol(
             "risk_dollars": str(decision.risk_dollars),
         },
         "signal": _signal_dict(signal),
-        "note": "paper only — no broker order placed",
+        "note": "paper only — no broker order placed; live trading off",
+        "live_trading": False,
     }
 
+    if not propose:
+        # Preview-only path used by the bridge before it creates the desk proposal.
+        return {**base, "status": "signal_ready"}
 
-def _signal_dict(signal: OrbSignal) -> dict[str, Any]:
+    desk = _try_propose(symbol, signal, decision.shares, config)
+    if desk and desk.get("proposal_id"):
+        state.open_names.append(symbol)
+        state.new_entries_today += 1
+        return {
+            **base,
+            "status": "proposed",
+            "proposal": desk,
+            "note": (
+                "ORB signal became a Daymark approval-desk proposal. "
+                "Approve it in the React desk to paper-fill. No order was placed yet."
+            ),
+        }
+
+    # Desk unavailable — keep a paper preview, still no live order.
+    state.open_names.append(symbol)
+    state.new_entries_today += 1
     return {
-        "entry_ts": str(signal.entry_ts),
-        "entry_price": str(signal.entry_price),
-        "stop": str(signal.stop),
-        "target": str(signal.target),
-        "or_high": str(signal.or_high),
-        "or_low": str(signal.or_low),
-        "or_volume": signal.or_volume,
-        "bar_volume": signal.bar_volume,
-        "vwap": str(signal.vwap),
-        "stop_pct": f"{signal.stop_pct:.4%}",
-        "rationale": signal.rationale,
+        **base,
+        "status": "paper_preview",
+        "proposal": desk,
+        "note": (
+            "ORB paper preview only — approval desk was unavailable. "
+            "No broker order placed."
+        ),
     }
 
 
-def demo_session(equity: Decimal, config: dict[str, Any]) -> dict[str, Any]:
+def demo_session(equity: Decimal, config: dict[str, Any], *, propose: bool = True) -> dict[str, Any]:
     bars = synthesize_breakout_day("DEMO")
     state = PortfolioState(equity=equity)
-    result = run_symbol("DEMO", bars, equity, config, state)
+    result = run_symbol("DEMO", bars, equity, config, state, propose=propose)
     append_event({"cmd": "demo", "result": result, "mode": config.get("mode", "paper")})
     return {
         "mode": config.get("mode", "paper"),
@@ -94,10 +165,12 @@ def demo_session(equity: Decimal, config: dict[str, Any]) -> dict[str, Any]:
         "equity": str(equity),
         "results": [result],
         "pdt_note": _pdt_note(config),
+        "product": "Daymark",
+        "live_trading": False,
     }
 
 
-def scan_session(equity: Decimal, config: dict[str, Any]) -> dict[str, Any]:
+def scan_session(equity: Decimal, config: dict[str, Any], *, propose: bool = True) -> dict[str, Any]:
     universe = list(config.get("universe", ["SPY", "QQQ"]))
     state = PortfolioState(equity=equity)
     results: list[dict[str, Any]] = []
@@ -110,11 +183,10 @@ def scan_session(equity: Decimal, config: dict[str, Any]) -> dict[str, Any]:
             source = "offline_fallback"
             fallback_reason = src
             bars = synthesize_breakout_day(symbol)
-            # Only demo one synthetic name when offline so risk caps stay meaningful
-            result = run_symbol(symbol, bars, equity, config, state)
+            result = run_symbol(symbol, bars, equity, config, state, propose=propose)
             results.append({**result, "data_source": f"offline_fallback ({src})"})
             break
-        result = run_symbol(symbol, bars, equity, config, state)
+        result = run_symbol(symbol, bars, equity, config, state, propose=propose)
         results.append({**result, "data_source": "yahoo"})
 
     payload = {
@@ -123,6 +195,8 @@ def scan_session(equity: Decimal, config: dict[str, Any]) -> dict[str, Any]:
         "equity": str(equity),
         "results": results,
         "pdt_note": _pdt_note(config),
+        "product": "Daymark",
+        "live_trading": False,
     }
     if fallback_reason:
         payload["fallback_reason"] = (

@@ -25,14 +25,14 @@ def cmd_demo(args: argparse.Namespace) -> int:
             "config mode is live, but demo always papers and never places orders.",
             file=sys.stderr,
         )
-    result = demo_session(Decimal(str(args.equity)), config)
+    result = demo_session(Decimal(str(args.equity)), config, propose=not args.no_propose)
     _print(result)
     return 0
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
     config = load_strategy()
-    result = scan_session(Decimal(str(args.equity)), config)
+    result = scan_session(Decimal(str(args.equity)), config, propose=not args.no_propose)
     _print(result)
     return 0
 
@@ -83,12 +83,28 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    demo = sub.add_parser("demo", help="Offline breakout replay — no network")
+    demo = sub.add_parser(
+        "demo",
+        help="Offline breakout replay → Daymark approval-desk proposal (no live orders)",
+    )
     demo.add_argument("--equity", default="10000", help="Paper equity (default 10000)")
+    demo.add_argument(
+        "--no-propose",
+        action="store_true",
+        help="Skip the approval desk and only print an ORB paper preview",
+    )
     demo.set_defaults(func=cmd_demo)
 
-    scan = sub.add_parser("scan", help="Scan universe on today's 5m bars (Yahoo or offline)")
+    scan = sub.add_parser(
+        "scan",
+        help="Scan universe on today's 5m bars; qualifying signals become desk proposals",
+    )
     scan.add_argument("--equity", default="10000", help="Paper equity (default 10000)")
+    scan.add_argument(
+        "--no-propose",
+        action="store_true",
+        help="Skip the approval desk and only print ORB paper previews",
+    )
     scan.set_defaults(func=cmd_scan)
 
     check = sub.add_parser("check", help="Probe Robinhood MCP (expect HTTP 401 without auth)")

@@ -23,7 +23,15 @@ from database.models import (
 from services.backtest.replay import run_backtest
 from services.broker_adapters.alpaca_paper import alpaca_summary
 from services.broker_adapters.alpaca_route import send_approved_to_alpaca_paper
+from services.broker_adapters.credentials import (
+    BROKER_FIELDS,
+    apply_alpaca_env,
+    clear_credentials,
+    save_credentials,
+    test_connectivity,
+)
 from services.broker_adapters.registry import list_brokers
+from services.orb_bridge.propose import CHART_DESK_URL, chart_url, run_orb_demo_to_proposal
 from services.indicators.library import Bar, snapshot
 from services.market_data.catalog import CATALOG
 from services.market_data.feed import latest_bars, refresh_feed
@@ -257,8 +265,20 @@ class AlpacaPaperOrderIn(BaseModel):
     proposal_hash: str = Field(min_length=64, max_length=64)
 
 
+class BrokerCredentialsIn(BaseModel):
+    api_key: str = ""
+    api_secret: str = ""
+    base_url: str = ""
+    host: str = ""
+    refresh_token: str = ""
+    account_id: str = ""
+    passphrase: str = ""
+    live_phrase_message: str | None = None
+
+
 @router.get("/brokers")
 def brokers() -> dict:
+    apply_alpaca_env()
     summary = alpaca_summary()
     rows = list_brokers()
     for row in rows:
@@ -269,15 +289,82 @@ def brokers() -> dict:
             row["credentials"] = summary["credentials"]
             row["message"] = summary["message"]
             row["mode"] = "paper"
-    return {"brokers": rows, "live_trading": False, "credentials": False, "alpaca_paper": summary}
+            row["fields"] = BROKER_FIELDS.get("alpaca", [])
+        elif row["id"] in BROKER_FIELDS:
+            row["fields"] = BROKER_FIELDS[row["id"]]
+    return {
+        "brokers": rows,
+        "live_trading": False,
+        "credentials": False,
+        "alpaca_paper": summary,
+        "chart_desk_url": CHART_DESK_URL,
+        "product": "Daymark",
+    }
+
+
+@router.post("/brokers/{broker_id}/credentials")
+def broker_credentials(broker_id: str, body: BrokerCredentialsIn) -> dict:
+    payload = body.model_dump()
+    result = save_credentials(broker_id, payload)
+    if not result.get("ok"):
+        raise HTTPException(status_code=404, detail=result)
+    return result
+
+
+@router.delete("/brokers/{broker_id}/credentials")
+def broker_credentials_clear(broker_id: str) -> dict:
+    return clear_credentials(broker_id)
+
+
+@router.post("/brokers/{broker_id}/test")
+def broker_test(broker_id: str, body: BrokerCredentialsIn | None = None) -> dict:
+    message = None if body is None else body.live_phrase_message
+    result = test_connectivity(broker_id, live_phrase_message=message)
+    if broker_id.strip().lower() == "robinhood":
+        # Never enable autonomous live trading from this endpoint.
+        result["live_trading"] = False
+        result["live_orders_allowed_now"] = False
+    return result
 
 
 @router.post("/brokers/alpaca/paper-order")
 def alpaca_paper_order(body: AlpacaPaperOrderIn, session: Session = Depends(get_db)) -> dict:
+    apply_alpaca_env()
     result = send_approved_to_alpaca_paper(session, body.proposal_id, body.proposal_hash)
     if not result["ok"]:
         raise HTTPException(status_code=409, detail=result)
     return result
+
+
+@router.post("/orb/demo-propose")
+def orb_demo_propose(session: Session = Depends(get_db)) -> dict:
+    """Run the offline Daymark ORB demo and mint a hashed approval-desk proposal."""
+    payload = run_orb_demo_to_proposal(session)
+    proposal = payload.get("proposal") or {}
+    from apps.backend.app.api import _proposal_payload, _symbol_map
+    from database.models import TradeProposal
+
+    row = None
+    if proposal.get("proposal_id"):
+        row = session.get(TradeProposal, proposal["proposal_id"])
+    return {
+        **payload,
+        "proposal_row": None if row is None else _proposal_payload(session, row, _symbol_map(session)),
+        "chart_url": proposal.get("chart_url") or chart_url("SPY"),
+        "product": "Daymark",
+        "live_trading": False,
+    }
+
+
+@router.get("/chart-desk")
+def chart_desk_info(symbol: str = "SPY") -> dict:
+    return {
+        "product": "Daymark",
+        "chart_desk_url": CHART_DESK_URL,
+        "symbol_url": chart_url(symbol),
+        "react_desk_url": "http://127.0.0.1:5173",
+        "live_trading": False,
+    }
 
 
 @router.post("/cycles/targeted")

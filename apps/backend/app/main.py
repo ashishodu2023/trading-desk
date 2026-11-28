@@ -26,7 +26,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Paper Trading Desk", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Daymark", version="0.2.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+",
@@ -41,8 +41,11 @@ app.include_router(platform_router, prefix="/api")
 @app.get("/")
 def root() -> dict:
     return {
-        "service": "paper-trading-desk",
+        "service": "daymark",
+        "product": "Daymark",
         "live_trading": False,
         "api": "/api/health",
-        "note": "Demo UI is the Vite app. This process never submits live broker orders.",
+        "react_desk": "http://127.0.0.1:5173",
+        "chart_desk": "http://127.0.0.1:4173",
+        "note": "Daymark never submits live broker orders from this process. Approve hashed proposals for paper fills only.",
     }
