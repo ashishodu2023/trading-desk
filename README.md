@@ -1,5 +1,10 @@
 # Stampfill
 
+[![CI](https://github.com/ashishodu2023/trading-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/ashishodu2023/trading-desk/actions/workflows/ci.yml)
+[![stampfill.com](https://img.shields.io/website?url=https%3A%2F%2Fstampfill.com&up_message=up&down_message=down&label=stampfill.com)](https://stampfill.com)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
+[![Node 20+](https://img.shields.io/badge/node-20%2B-brightgreen.svg)](https://nodejs.org/)
+
 **Live website:** [https://stampfill.com](https://stampfill.com)
 
 Also available at [https://www.stampfill.com](https://www.stampfill.com). The React desk is hosted on Vercel (custom domain above); the API runs on Railway.
