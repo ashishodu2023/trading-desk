@@ -1,0 +1,126 @@
+import { useEffect, useState } from "react";
+import { api, Dashboard as DashboardData } from "../api";
+import { Tick } from "../components/Tick";
+import { EmptyState, ErrorBanner } from "../components/States";
+import { money, pnlClass, signed, shares } from "../format";
+
+export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    try {
+      setData(await api.dashboard());
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Dashboard failed");
+    }
+  }
+
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => void load(), 3000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  async function runCycle() {
+    setBusy(true);
+    try {
+      await api.cycle();
+      await load();
+      onOpenApprovals();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Cycle failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      <div className="page-head">
+        <div>
+          <h1>Dashboard</h1>
+          <p>
+            {data ? `${data.user.display_name} · ${data.feed.timezone} session ${data.feed.session}` : "Loading the paper book"}
+            {data ? ` · bars ${data.feed.session_label}` : ""}
+          </p>
+        </div>
+        <button className="btn primary" onClick={() => void runCycle()} disabled={busy}>
+          {busy ? "Running…" : "Run demo cycle"}
+        </button>
+      </div>
+      <ErrorBanner message={error} />
+      <div className="grid">
+        <article className="card">
+          <span className="label">Paper equity</span>
+          <strong><Tick value={data ? money(data.account.equity) : "—"} /></strong>
+        </article>
+        <article className="card">
+          <span className="label">Cash</span>
+          <strong><Tick value={data ? money(data.account.cash) : "—"} /></strong>
+        </article>
+        <article className="card">
+          <span className="label">Today P&L</span>
+          <strong className={data ? pnlClass(data.account.today_pnl) : ""}><Tick value={data ? signed(data.account.today_pnl) : "—"} /></strong>
+        </article>
+        <article className="card">
+          <span className="label">Broker status</span>
+          <strong>Paper</strong>
+        </article>
+      </div>
+      <div className="stack">
+        <section className="panel">
+          <div className="page-head">
+            <h2>Open positions</h2>
+            <button className="btn" onClick={onOpenApprovals}>
+              {data ? `${data.pending_approvals} pending approval${data.pending_approvals === 1 ? "" : "s"}` : "Approvals"}
+            </button>
+          </div>
+          {data && data.positions.length === 0 && (
+            <EmptyState title="Flat book" detail="Approve a proposal to open a paper position. Nothing here is a live order." />
+          )}
+          {data && data.positions.length > 0 && (
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Qty</th>
+                  <th>Avg</th>
+                  <th>Mark</th>
+                  <th>Unrealized</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.positions.map((row) => (
+                  <tr key={row.symbol}>
+                    <td>{row.symbol}</td>
+                    <td>{shares(row.quantity)}</td>
+                    <td>{money(row.avg_price)}</td>
+                    <td>{money(row.mark)}</td>
+                    <td className={pnlClass(row.unrealized_pnl)}>{signed(row.unrealized_pnl)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+        <section className="panel">
+          <span className="label">Broker registry</span>
+          <div className="registry" style={{ marginTop: 10 }}>
+            {data?.registry.map((broker) => (
+              <span key={broker.id} className={broker.status === "connected" ? "on" : ""}>
+                {broker.label} · {broker.status}
+                {broker.live_trading ? " · live" : ""}
+              </span>
+            ))}
+          </div>
+          <p className="note" style={{ marginTop: 12 }}>
+            {data?.feed.disclaimer} Pre-trade workflow: {data?.orchestration ?? "…"}. That workflow cannot submit orders.
+          </p>
+        </section>
+      </div>
+    </section>
+  );
+}

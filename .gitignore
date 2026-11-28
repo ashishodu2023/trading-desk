@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+data/
+*.db
+node_modules/
+dist/
+.DS_Store
+.env
+.env.*
+.paper-desk/
+broker-credentials.json
+broker-credentials.key
+*.tsbuildinfo

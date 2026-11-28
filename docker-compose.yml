@@ -1,0 +1,16 @@
+# Optional. The app runs on SQLite with no Docker.
+# When Postgres is up, start the API with:
+#   DATABASE_URL=postgresql+psycopg://trading:trading@127.0.0.1:5432/trading
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: trading
+      POSTGRES_PASSWORD: trading
+      POSTGRES_DB: trading
+    ports:
+      - "5432:5432"
+    volumes:
+      - trading_pg:/var/lib/postgresql/data
+volumes:
+  trading_pg:

@@ -1,0 +1,63 @@
+import { useEffect, useState } from "react";
+import { api, MarketRow } from "../api";
+import { EmptyState, ErrorBanner } from "../components/States";
+import { money } from "../format";
+
+export function Markets() {
+  const [rows, setRows] = useState<MarketRow[]>([]);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api
+      .markets()
+      .then((payload) => {
+        setRows(payload.markets);
+        setNote(payload.feed);
+      })
+      .catch((err: Error) => setError(err.message));
+  }, []);
+
+  return (
+    <section>
+      <header className="page-head">
+        <div>
+          <p className="kicker">Demo feeds</p>
+          <h1>Markets</h1>
+        </div>
+      </header>
+      <ErrorBanner message={error} />
+      {rows.length === 0 && !error && <EmptyState title="No markets" detail="The demo catalog has not loaded." />}
+      <p className="muted">{note}</p>
+      <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>Class</th>
+            <th>Session</th>
+            <th>Last</th>
+            <th>Multiplier</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.symbol}>
+              <td>
+                {row.symbol}
+                <div className="muted">{row.name}</div>
+              </td>
+              <td>{row.asset_class}</td>
+              <td>{row.session ?? "—"}</td>
+              <td>{row.last ? money(row.last) : "—"}</td>
+              <td>{row.multiplier}</td>
+              <td>{row.demo ? "demo" : row.source}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </div>
+    </section>
+  );
+}
