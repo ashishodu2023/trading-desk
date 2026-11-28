@@ -41,7 +41,7 @@ export function Signals() {
           <p>EMA trend writes an entry, stop, target, and quantity. A signal never places an order.</p>
         </div>
         <button className="btn primary" disabled={busy} onClick={() => void runCycle()}>
-          {busy ? "Running…" : "Run demo cycle"}
+          {busy ? "Running…" : "Run paper cycle"}
         </button>
       </div>
       <ErrorBanner message={error} />

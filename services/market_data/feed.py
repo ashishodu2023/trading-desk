@@ -19,7 +19,7 @@ from services.market_data.session_clock import ny_session, session_for, session_
 from services.util import D, q_money, q_qty, utcnow
 
 SOURCE = "demo_delayed"
-FEED_DISCLAIMER = "Demo / delayed — not a live entitled feed"
+FEED_DISCLAIMER = "Paper / delayed — not a live entitled feed"
 N_BARS = 120
 
 

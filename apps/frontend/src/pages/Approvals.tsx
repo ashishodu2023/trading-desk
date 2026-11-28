@@ -82,12 +82,12 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
       const id = result.proposal?.proposal_id;
       setReceipt(
         result.ok
-          ? `ORB demo minted proposal ${id ?? "—"}${result.chart_url ? ` · chart ${result.chart_url}` : ""}. Approve still required before any paper fill.`
-          : result.orb?.reason || "ORB demo did not mint a proposal.",
+          ? `ORB paper sample minted proposal ${id ?? "—"}${result.chart_url ? ` · chart ${result.chart_url}` : ""}. Approve still required before any paper fill.`
+          : result.orb?.reason || "ORB sample did not mint a proposal.",
       );
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ORB demo propose failed");
+      setError(err instanceof Error ? err.message : "ORB sample propose failed");
     } finally {
       setBusy(false);
     }
@@ -155,10 +155,10 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
         </div>
         <div className="row" style={{ marginTop: 0 }}>
           <button className="btn" disabled={busy} onClick={() => void runOrbDemo()}>
-            {busy ? "Working…" : "ORB demo propose"}
+            {busy ? "Working…" : "ORB paper propose"}
           </button>
           <button className="btn primary" disabled={busy} onClick={() => void runCycle()}>
-            {busy ? "Working…" : "Run demo cycle"}
+            {busy ? "Working…" : "Run paper cycle"}
           </button>
         </div>
       </div>
@@ -175,7 +175,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
         {open.length === 0 && (
           <EmptyState
             title="Nothing is waiting"
-            detail="Run a demo cycle to mint a signal and a proposal. A signal does not place an order."
+            detail="Run a paper cycle to mint a signal and a proposal. A signal does not place an order."
           />
         )}
         {open.map((proposal) => {
@@ -188,7 +188,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                 <div className="meta">
                   <span className={`badge ${riskClass(proposal.risk_outcome)}`}>{proposal.risk_outcome}</span>
                   <span>{proposal.order_type}</span>
-                  <span className="badge quiet">Demo / delayed</span>
+                  <span className="badge quiet">Paper / delayed</span>
                   {expired && <span className="stamp">EXPIRED</span>}
                   {blocked && !expired && <span className="stamp">BLOCKED</span>}
                 </div>
@@ -221,7 +221,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                 <div className="reasons">
                   {proposal.risk_reasons.map((reason) => (
                     <p key={reason.code} className={`reason ${reason.severity}`}>
-                      {reason.code}: {reason.message}
+                      {reason.code === "DEMO_DELAYED_FEED" ? "PAPER_DELAYED_FEED" : reason.code}: {reason.message}
                     </p>
                   ))}
                 </div>

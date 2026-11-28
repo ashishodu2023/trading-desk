@@ -44,7 +44,7 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
       await load();
       onOpenApprovals();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ORB demo propose failed");
+      setError(err instanceof Error ? err.message : "ORB sample propose failed");
     } finally {
       setBusy(false);
     }
@@ -62,10 +62,10 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
         </div>
         <div className="row" style={{ marginTop: 0 }}>
           <button className="btn" onClick={() => void runOrbDemo()} disabled={busy}>
-            {busy ? "Running…" : "ORB demo propose"}
+            {busy ? "Running…" : "ORB paper propose"}
           </button>
           <button className="btn primary" onClick={() => void runCycle()} disabled={busy}>
-            {busy ? "Running…" : "Run demo cycle"}
+            {busy ? "Running…" : "Run paper cycle"}
           </button>
         </div>
       </div>

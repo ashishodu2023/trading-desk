@@ -49,7 +49,7 @@ export function Backtest() {
         </button>
       </header>
       <p className="muted">
-        The same indicator code scores demo bars. A decision uses only bars already seen. This replay does not create
+        The same indicator code scores sample bars. A decision uses only bars already seen. This replay does not create
         orders and does not promote a model. {indicators}
       </p>
       <ErrorBanner message={error} />

@@ -36,7 +36,7 @@ export function Positions() {
       <div className="page-head">
         <div>
           <h1>Portfolio</h1>
-          <p>Same paper book as the dashboard, marked on the same 15-second demo quote.</p>
+          <p>Same paper book as the dashboard, marked on the same 15-second delayed quote.</p>
         </div>
       </div>
       <div className="metrics">

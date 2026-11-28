@@ -22,13 +22,13 @@ export function Markets() {
     <section>
       <header className="page-head">
         <div>
-          <p className="kicker">Demo feeds</p>
+          <p className="kicker">Paper feeds</p>
           <h1>Markets</h1>
         </div>
       </header>
       <ErrorBanner message={error} />
-      {rows.length === 0 && !error && <EmptyState title="No markets" detail="The demo catalog has not loaded." />}
-      <p className="muted">{note}</p>
+      {rows.length === 0 && !error && <EmptyState title="No markets" detail="The market catalog has not loaded." />}
+      <p className="muted">{note.replace(/\b[Dd]emo\b/g, "paper")}</p>
       <div className="table-wrap">
       <table>
         <thead>
@@ -52,7 +52,7 @@ export function Markets() {
               <td>{row.session ?? "—"}</td>
               <td>{row.last ? money(row.last) : "—"}</td>
               <td>{row.multiplier}</td>
-              <td>{row.demo ? "demo" : row.source}</td>
+              <td>{row.demo ? "paper" : row.source}</td>
             </tr>
           ))}
         </tbody>

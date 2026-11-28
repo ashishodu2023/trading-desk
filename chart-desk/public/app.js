@@ -164,7 +164,9 @@ function draw(bars, source, symbol) {
   ctx.fillText(min.toFixed(2), 8, pad.t + h);
   ctx.fillText(symbol, pad.l, 16);
 
-  const parts = [`${bars.length} RTH 5m bars`, `source: ${source}`];
+  const sourceLabel =
+    source === "offline_demo" || source === "demo" || source === "demo_delayed" ? "paper sample" : source;
+  const parts = [`${bars.length} RTH 5m bars`, `source: ${sourceLabel}`];
   if (or) parts.push(`OR ${or.low.toFixed(2)}–${or.high.toFixed(2)}`);
   if (brk) parts.push(`breakout @ ${brk.bar.close.toFixed(2)}`);
   else parts.push("no qualifying breakout yet");

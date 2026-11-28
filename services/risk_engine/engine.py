@@ -176,7 +176,7 @@ def evaluate(intent: RiskIntent, snapshot: AccountSnapshot, profile: ProfileView
         reasons.append(
             _warn(
                 "DEMO_DELAYED_FEED",
-                "Quote is synthetic demo data marked delayed, not a live entitled feed.",
+                "Quote is synthetic paper data marked delayed, not a live entitled feed.",
             )
         )
     if snapshot.session != "regular":
@@ -184,7 +184,7 @@ def evaluate(intent: RiskIntent, snapshot: AccountSnapshot, profile: ProfileView
             _warn(
                 "MARKET_CLOSED",
                 f"The US cash session is {snapshot.session} (America/New_York). "
-                "Demo bars are still available so this path can be reviewed.",
+                "Sample bars are still available so this path can be reviewed.",
             )
         )
 

@@ -66,11 +66,11 @@ function Tape() {
   return (
     <header className="tape">
       <div>
-        <b>DEMO / DELAYED</b>
+        <b>PAPER / DELAYED</b>
         <p>
           {data ? `${data.feed.timezone} · ${data.feed.session} · ${data.feed.session_label}` : "Daymark"}
           {" · "}
-          {data?.feed.disclaimer ?? "Synthetic quotes. Not a live entitled feed."}
+          {(data?.feed.disclaimer ?? "Paper delayed quotes. Not a live entitled feed.").replace(/\bDemo\b/gi, "Paper")}
         </p>
       </div>
       <div className="book-pills">
