@@ -39,11 +39,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse 80% 50% at 12% -10%, rgba(255, 107, 0, 0.16), transparent 55%),
-    radial-gradient(ellipse 60% 40% at 88% 0%, rgba(255, 138, 61, 0.08), transparent 50%),
-    linear-gradient(180deg, #0a0a0c 0%, var(--bg) 40%, #050505 100%);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--ink);
 }
 
@@ -73,6 +69,9 @@ p { margin: 0; }
   display: grid;
   grid-template-columns: 232px 1fr;
   min-height: 100vh;
+  background:
+    linear-gradient(180deg, rgba(255, 107, 0, 0.07) 0%, transparent 28%),
+    var(--bg);
 }
 
 .rail {
@@ -100,7 +99,6 @@ p { margin: 0; }
   height: 3px;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  box-shadow: 0 0 16px var(--accent-glow);
   margin-bottom: 8px;
 }
 
@@ -137,7 +135,8 @@ p { margin: 0; }
   background: var(--accent-soft);
   color: #ffffff;
   font-weight: 650;
-  box-shadow: inset 0 0 0 1px rgba(255, 107, 0, 0.35);
+  outline: 1px solid rgba(255, 107, 0, 0.4);
+  outline-offset: -1px;
 }
 
 .rail button.active::before {
@@ -149,7 +148,6 @@ p { margin: 0; }
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--accent);
-  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .rail button:hover:not(.active) {
@@ -177,8 +175,7 @@ p { margin: 0; }
   align-items: center;
   padding: 14px 24px;
   border-bottom: 1px solid var(--line);
-  background: rgba(10, 10, 12, 0.85);
-  backdrop-filter: blur(12px);
+  background: #0a0a0c;
   position: sticky;
   top: 0;
   z-index: 3;
@@ -276,7 +273,6 @@ p { margin: 0; }
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 16px 16px 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .card .label, .label, .metrics span {
@@ -338,7 +334,6 @@ tbody tr:hover td { background: rgba(255, 107, 0, 0.05); }
   color: var(--approve-ink);
   border-color: transparent;
   font-weight: 700;
-  box-shadow: 0 0 20px var(--accent-glow);
 }
 
 button.danger {
@@ -447,7 +442,6 @@ button.approve {
   color: var(--approve-ink);
   border: 0;
   font-size: 16px;
-  box-shadow: 0 0 18px var(--accent-glow);
 }
 
 button.reject {
@@ -467,7 +461,6 @@ button.approve:disabled {
   opacity: 1;
   background: #3a2a1c;
   color: #9a7a5c;
-  box-shadow: none;
 }
 
 button.reject:disabled {
@@ -653,86 +646,68 @@ button.edit-toggle:disabled, button.revalidate:disabled {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* GPU-friendly only: opacity + transform. Short 200–320ms. No blur/glow/filter. */
   @keyframes page-enter {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: none; }
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes card-enter {
-    from { opacity: 0; transform: translateY(8px) scale(0.985); }
-    to { opacity: 1; transform: none; }
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
-  @keyframes countdown-pulse {
-    0% { opacity: 0.55; transform: scale(0.985); text-shadow: none; }
-    42% { opacity: 1; transform: scale(1.045); text-shadow: 0 0 18px var(--accent-glow); }
-    100% { opacity: 1; transform: scale(1); text-shadow: none; }
-  }
-  @keyframes countdown-pulse-late {
-    0% { opacity: 0.72; transform: scale(1); }
-    40% { opacity: 1; transform: scale(1.06); text-shadow: 0 0 16px rgba(255, 92, 92, 0.45); }
-    100% { opacity: 1; transform: scale(1); text-shadow: none; }
+  @keyframes countdown-soft {
+    from { opacity: 0.65; transform: translate3d(0, 2px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes number-tick {
-    0% { background-color: rgba(255, 107, 0, 0.22); transform: translateY(2px); }
-    100% { background-color: transparent; transform: none; }
+    from { opacity: 0.55; transform: translate3d(0, 3px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes number-tick-up {
-    0% { background-color: rgba(61, 214, 140, 0.22); transform: translateY(2px); }
-    100% { background-color: transparent; transform: none; }
+    from { opacity: 0.55; transform: translate3d(0, 3px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes number-tick-down {
-    0% { background-color: rgba(255, 92, 92, 0.22); transform: translateY(-2px); }
-    100% { background-color: transparent; transform: none; }
-  }
-  @keyframes rail-glow {
-    0%, 100% { box-shadow: 0 0 12px transparent; }
-    50% { box-shadow: 0 0 18px var(--accent-glow); }
+    from { opacity: 0.55; transform: translate3d(0, -3px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 
-  .page { animation: page-enter 260ms cubic-bezier(0.22, 0.8, 0.24, 1); }
+  .page {
+    animation: page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 
   .card,
   .panel,
   .metrics > div,
   .state-empty {
-    animation: card-enter 280ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
-    transition:
-      transform 180ms cubic-bezier(0.22, 0.8, 0.24, 1),
-      border-color 180ms ease,
-      box-shadow 180ms ease;
+    animation: card-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  /* One light stagger only — avoids stacked frame work on page enter. */
+  .grid > :nth-child(n + 2),
+  .metrics > :nth-child(n + 2) { animation-delay: 40ms; }
+  .stack > :nth-child(n + 2) { animation-delay: 40ms; }
 
   .card:hover,
   .panel:hover,
   .metrics > div:hover {
-    transform: translateY(-2px);
-    border-color: rgba(255, 107, 0, 0.4);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 107, 0, 0.12);
+    transform: translate3d(0, -1px, 0);
   }
-
-  .grid > :nth-child(2),
-  .metrics > :nth-child(2),
-  .stack > :nth-child(2) { animation-delay: 45ms; }
-  .grid > :nth-child(3),
-  .metrics > :nth-child(3),
-  .stack > :nth-child(3) { animation-delay: 90ms; }
-  .grid > :nth-child(4),
-  .metrics > :nth-child(4),
-  .stack > :nth-child(4) { animation-delay: 130ms; }
-  .stack > :nth-child(n + 5) { animation-delay: 160ms; }
 
   .countdown {
-    display: block;
-    transform-origin: left center;
-    animation: countdown-pulse 420ms cubic-bezier(0.22, 0.7, 0.24, 1);
+    display: inline-block;
   }
-  .countdown.late { animation-name: countdown-pulse-late; }
+  .countdown.is-ticking {
+    animation: countdown-soft 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
-  .tick { display: inline-block; border-radius: 4px; padding: 0 2px; }
-  .tick.is-updating { animation: number-tick 260ms ease; }
+  .tick { display: inline-block; }
+  .tick.is-updating {
+    animation: number-tick 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
   .tick.is-updating.up { animation-name: number-tick-up; }
   .tick.is-updating.down { animation-name: number-tick-down; }
-
-  .brand::before { animation: rail-glow 2.8s ease-in-out infinite; }
 
   .rail button,
   .btn,
@@ -742,16 +717,10 @@ button.edit-toggle:disabled, button.revalidate:disabled {
   button.reject,
   button.edit-toggle,
   button.revalidate {
-    transition: transform 100ms ease, filter 100ms ease, background 160ms ease, box-shadow 160ms ease, color 160ms ease;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  button:active:not(:disabled) { transform: scale(0.98); filter: brightness(0.95); }
-
-  .btn.primary:hover:not(:disabled),
-  button.approve:hover:not(:disabled) {
-    filter: brightness(1.06);
-    box-shadow: 0 0 28px var(--accent-glow);
-  }
+  button:active:not(:disabled) { transform: scale(0.98); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -761,8 +730,7 @@ button.edit-toggle:disabled, button.revalidate:disabled {
   .metrics > div,
   .state-empty,
   .countdown,
-  .tick,
-  .brand::before { animation: none; }
+  .tick { animation: none; }
 
   .card,
   .panel,
@@ -773,11 +741,7 @@ button.edit-toggle:disabled, button.revalidate:disabled {
 
   .card:hover,
   .panel:hover,
-  .metrics > div:hover {
-    transform: none;
-  }
+  .metrics > div:hover { transform: none; }
 
   button { transition: none; }
-  button:active { filter: none; }
-  .brand::before { box-shadow: 0 0 12px var(--accent-glow); }
 }

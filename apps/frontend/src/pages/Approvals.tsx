@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, Proposal } from "../api";
+import { Countdown } from "../components/Countdown";
 import { EmptyState, ErrorBanner } from "../components/States";
-import { clock, money, shares } from "../format";
+import { money, shares } from "../format";
 
 function riskClass(outcome: string): string {
   if (outcome === "PASS") return "pass";
@@ -39,7 +40,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
   useEffect(() => {
     void load();
     const poll = window.setInterval(() => void load(), 1000);
-    const tick = window.setInterval(() => setNow(Date.now()), 250);
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
     return () => {
       window.clearInterval(poll);
       window.clearInterval(tick);
@@ -253,7 +254,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
               <div className="decision">
                 <div>
                   <span className="label">Expires</span>
-                  <div key={left} className={expired ? "countdown late" : "countdown"}>{clock(left)}</div>
+                  <Countdown seconds={left} late={expired} />
                 </div>
                 <button className="approve" disabled={busy || expired || blocked} onClick={() => void onApprove(proposal)}>
                   Approve paper order
