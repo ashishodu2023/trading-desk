@@ -248,28 +248,80 @@ button.edit-toggle:disabled, button.revalidate:disabled { opacity: 1; background
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes rise {
+  @keyframes page-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes card-enter {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
   }
-  @keyframes countdown-tick {
-    from { opacity: 0.45; }
-    to { opacity: 1; }
+  @keyframes countdown-pulse {
+    0% { opacity: 0.55; transform: scale(0.985); }
+    42% { opacity: 1; transform: scale(1.045); }
+    100% { opacity: 1; transform: scale(1); }
   }
-  @keyframes number-flash {
-    from { background: #d6ebfb; }
-    to { background: transparent; }
+  @keyframes countdown-pulse-late {
+    0% { opacity: 0.72; transform: scale(1); }
+    40% { opacity: 1; transform: scale(1.06); }
+    100% { opacity: 1; transform: scale(1); }
   }
-  .page { animation: rise 180ms ease; }
-  .card, .panel { animation: rise 200ms ease; }
-  .countdown { animation: countdown-tick 160ms ease; }
-  .tick.is-updating { animation: number-flash 180ms ease; border-radius: 4px; }
-  button { transition: transform 80ms ease; }
-  button:active:not(:disabled) { transform: scale(0.98); }
+  @keyframes number-tick {
+    0% { background-color: #d6ebfb; transform: translateY(2px); }
+    100% { background-color: transparent; transform: none; }
+  }
+  @keyframes number-tick-up {
+    0% { background-color: #d8f3e4; transform: translateY(2px); }
+    100% { background-color: transparent; transform: none; }
+  }
+  @keyframes number-tick-down {
+    0% { background-color: #fde4e2; transform: translateY(-2px); }
+    100% { background-color: transparent; transform: none; }
+  }
+
+  .page { animation: page-enter 220ms cubic-bezier(0.22, 0.8, 0.24, 1); }
+  .card,
+  .panel,
+  .metrics > div,
+  .state-empty {
+    animation: card-enter 240ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  }
+  .grid > :nth-child(2),
+  .metrics > :nth-child(2),
+  .stack > :nth-child(2) { animation-delay: 40ms; }
+  .grid > :nth-child(3),
+  .metrics > :nth-child(3),
+  .stack > :nth-child(3) { animation-delay: 80ms; }
+  .grid > :nth-child(4),
+  .metrics > :nth-child(4),
+  .stack > :nth-child(4) { animation-delay: 120ms; }
+  .stack > :nth-child(n + 5) { animation-delay: 150ms; }
+
+  .countdown {
+    display: block;
+    transform-origin: left center;
+    animation: countdown-pulse 420ms cubic-bezier(0.22, 0.7, 0.24, 1);
+  }
+  .countdown.late { animation-name: countdown-pulse-late; }
+
+  .tick { display: inline-block; border-radius: 4px; }
+  .tick.is-updating { animation: number-tick 260ms ease; }
+  .tick.is-updating.up { animation-name: number-tick-up; }
+  .tick.is-updating.down { animation-name: number-tick-down; }
+
+  button { transition: transform 80ms ease, filter 80ms ease; }
+  button:active:not(:disabled) { transform: scale(0.98); filter: brightness(0.97); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page, .card, .panel, .countdown, .tick { animation: none; }
+  .page,
+  .card,
+  .panel,
+  .metrics > div,
+  .state-empty,
+  .countdown,
+  .tick { animation: none; }
+  .tick, .countdown, button:active { transform: none; }
   button { transition: none; }
-  button:active { transform: none; }
+  button:active { filter: none; }
 }
