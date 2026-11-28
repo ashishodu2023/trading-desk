@@ -4,7 +4,7 @@ from __future__ import annotations
 
 STRATEGY_LIBRARY = [
     {
-        "key": "daymark_orb",
+        "key": "stampfill_orb",
         "name": "Stampfill ORB (5m)",
         "description": (
             "Long-only opening-range breakout on 5-minute bars with VWAP and volume filters. "
