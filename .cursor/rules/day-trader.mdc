@@ -1,0 +1,27 @@
+---
+description: Daymark ORB risk limits when using Robinhood MCP
+alwaysApply: true
+---
+
+# Daymark day-trader rules
+
+This project papers a long-only opening-range breakout. Live Robinhood orders stay off unless `config/strategy.json` has `"mode": "live"` **and** the user message contains the exact words `place live orders`.
+
+## Strategy
+
+- Opening range: 9:30–9:45 a.m. America/New_York on 5-minute bars.
+- Entry: first later bar that closes above the OR high, closes above VWAP, and trades at least 1.3× opening-range volume.
+- Stop: opening-range low. Target: 1.5R. Stop distance must be 0.2%–1.5% of price.
+- No new entries after 3:00 p.m. ET. Flatten by 3:45 p.m. ET.
+
+## Risk
+
+- Risk 0.5% of equity per trade; position cap 15%; at most 2 open names; at most 2 new entries per day.
+- Stop for the day after a 1.5% realized loss.
+- Default PDT cap: 3 round trips over 5 business days unless `pdt.exempt` / `pdt_exempt` is true (only if account ≥ $25,000).
+- Options, crypto, shorts, and market orders stay off.
+- Prefer paper. Never place a live order from `demo` or `scan`.
+
+## Not financial advice
+
+You can lose money, including funds in a Robinhood Agentic account.

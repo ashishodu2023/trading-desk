@@ -1,0 +1,36 @@
+{
+  "mode": "paper",
+  "timezone": "America/New_York",
+  "universe": ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "AMD", "META", "AMZN"],
+  "bar_timeframe": "5m",
+  "opening_range": {
+    "start": "09:30",
+    "end": "09:45"
+  },
+  "entry": {
+    "require_close_above_or_high": true,
+    "require_close_above_vwap": true,
+    "min_volume_vs_or": 1.3,
+    "cutoff": "15:00"
+  },
+  "exit": {
+    "stop": "opening_range_low",
+    "reward_r": 1.5,
+    "stop_pct_min": 0.002,
+    "stop_pct_max": 0.015,
+    "flatten_by": "15:45"
+  },
+  "risk": {
+    "risk_per_trade_pct": 0.005,
+    "max_position_pct": 0.15,
+    "max_open_names": 2,
+    "max_new_entries_per_day": 2,
+    "daily_loss_stop_pct": 0.015
+  },
+  "pdt": {
+    "exempt": false,
+    "max_round_trips": 3,
+    "lookback_business_days": 5
+  },
+  "live_phrase": "place live orders"
+}

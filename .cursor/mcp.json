@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "robinhood-trading": {
+      "url": "https://agent.robinhood.com/mcp/trading",
+      "redirect_uri": "http://localhost:8787/callback"
+    }
+  }
+}

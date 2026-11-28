@@ -1,0 +1,11 @@
+{
+  "name": "daymark-chart-desk",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Daymark ORB chart desk on port 4173",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  }
+}

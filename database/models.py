@@ -1,4 +1,4 @@
-"""Relational schema for the paper desk.
+"""Relational schema for the Daymark approval desk.
 
 Money, prices, and quantities use NUMERIC. Timestamps are timezone-aware UTC.
 The same metadata is applied to SQLite and PostgreSQL.

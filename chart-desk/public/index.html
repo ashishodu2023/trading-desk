@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Daymark · ORB chart desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true"></div>
+    <header class="top">
+      <div class="brand">
+        <span class="mark">Daymark</span>
+        <span class="tag">ORB paper desk</span>
+      </div>
+      <p class="disclaimer">Not financial advice. Public prices only — cannot place Robinhood orders.</p>
+    </header>
+    <main>
+      <section class="controls">
+        <label>
+          Symbol
+          <input id="symbol" value="SPY" maxlength="8" />
+        </label>
+        <button id="reload" type="button">Load 5m bars</button>
+        <p id="meta" class="meta">Loading…</p>
+      </section>
+      <section class="chart-wrap">
+        <canvas id="chart" width="1100" height="560" aria-label="Opening range breakout chart"></canvas>
+      </section>
+      <section class="legend">
+        <span><i class="swatch or"></i> Opening range 9:30–9:45 ET</span>
+        <span><i class="swatch vwap"></i> VWAP</span>
+        <span><i class="swatch entry"></i> Breakout close</span>
+      </section>
+    </main>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
