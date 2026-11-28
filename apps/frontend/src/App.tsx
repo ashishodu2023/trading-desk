@@ -90,6 +90,7 @@ export function App() {
   const [view, setView] = useState<View>("approvals");
   return (
     <div className="shell">
+      <div className="ambient" aria-hidden="true" />
       <aside className="rail">
         <div className="brand">
           <strong>Daymark</strong>

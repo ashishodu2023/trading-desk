@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const TICK_MS = 240;
+const TICK_MS = 220;
 
 function tone(previous: string, value: string): "up" | "down" | "" {
   const read = (raw: string) => Number(raw.replace(/[^0-9.-]/g, ""));

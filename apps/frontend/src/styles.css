@@ -69,9 +69,23 @@ p { margin: 0; }
   display: grid;
   grid-template-columns: 232px 1fr;
   min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.shell > * { position: relative; z-index: 1; }
+
+/* Ambient orange wash — opacity/transform only when motion is allowed. */
+.ambient {
+  position: absolute;
+  inset: -18% -10% -10%;
+  z-index: 0;
+  pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(255, 107, 0, 0.07) 0%, transparent 28%),
-    var(--bg);
+    radial-gradient(ellipse 55% 45% at 18% 12%, rgba(255, 107, 0, 0.18), transparent 60%),
+    radial-gradient(ellipse 40% 35% at 88% 8%, rgba(255, 138, 61, 0.1), transparent 55%);
+  opacity: 0.85;
 }
 
 .rail {
@@ -646,68 +660,92 @@ button.edit-toggle:disabled, button.revalidate:disabled {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* GPU-friendly only: opacity + transform. Short 200–320ms. No blur/glow/filter. */
-  @keyframes page-enter {
-    from { opacity: 0; transform: translate3d(0, 6px, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  /* Continuous ambient loops: opacity + transform only. No blur/filter/shadow anim. */
+  @keyframes ambient-drift {
+    0% { opacity: 0.55; transform: translate3d(-1.5%, 0.8%, 0) scale(1); }
+    50% { opacity: 0.9; transform: translate3d(1.2%, -0.6%, 0) scale(1.03); }
+    100% { opacity: 0.65; transform: translate3d(0.4%, 1%, 0) scale(1.01); }
   }
-  @keyframes card-enter {
-    from { opacity: 0; transform: translate3d(0, 6px, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  @keyframes accent-pulse {
+    0%, 100% { opacity: 0.55; transform: scaleX(0.92); }
+    50% { opacity: 1; transform: scaleX(1); }
   }
-  @keyframes countdown-soft {
-    from { opacity: 0.65; transform: translate3d(0, 2px, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  @keyframes cta-pulse {
+    0%, 100% { opacity: 0.88; transform: translate3d(0, 0, 0); }
+    50% { opacity: 1; transform: translate3d(0, -1px, 0); }
+  }
+  @keyframes live-breathe {
+    0%, 100% { opacity: 0.72; transform: translate3d(0, 0, 0); }
+    50% { opacity: 1; transform: translate3d(0, -1px, 0); }
+  }
+  @keyframes countdown-breathe {
+    0%, 100% { opacity: 0.78; transform: translate3d(0, 0, 0); }
+    50% { opacity: 1; transform: translate3d(0, -1px, 0); }
   }
   @keyframes number-tick {
-    from { opacity: 0.55; transform: translate3d(0, 3px, 0); }
+    from { opacity: 0.55; transform: translate3d(0, 2px, 0); }
     to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes number-tick-up {
-    from { opacity: 0.55; transform: translate3d(0, 3px, 0); }
+    from { opacity: 0.55; transform: translate3d(0, 2px, 0); }
     to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes number-tick-down {
-    from { opacity: 0.55; transform: translate3d(0, -3px, 0); }
+    from { opacity: 0.55; transform: translate3d(0, -2px, 0); }
     to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 
-  .page {
-    animation: page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  .ambient {
+    will-change: transform, opacity;
+    animation: ambient-drift 7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   }
 
-  .card,
-  .panel,
-  .metrics > div,
-  .state-empty {
-    animation: card-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  .brand::before {
+    transform-origin: left center;
+    animation: accent-pulse 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   }
 
-  /* One light stagger only — avoids stacked frame work on page enter. */
-  .grid > :nth-child(n + 2),
-  .metrics > :nth-child(n + 2) { animation-delay: 40ms; }
-  .stack > :nth-child(n + 2) { animation-delay: 40ms; }
+  .btn.primary:not(:disabled),
+  button.primary:not(:disabled),
+  button.approve:not(:disabled) {
+    animation: cta-pulse 6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
 
-  .card:hover,
-  .panel:hover,
-  .metrics > div:hover {
-    transform: translate3d(0, -1px, 0);
+  .tape b,
+  .pill.hot {
+    display: inline-block;
+    animation: live-breathe 4.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   }
 
   .countdown {
     display: inline-block;
+    animation: countdown-breathe 4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
+  .countdown.late {
+    animation-duration: 3.2s;
   }
   .countdown.is-ticking {
-    animation: countdown-soft 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: number-tick 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .tick { display: inline-block; }
   .tick.is-updating {
-    animation: number-tick 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: number-tick 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .tick.is-updating.up { animation-name: number-tick-up; }
   .tick.is-updating.down { animation-name: number-tick-down; }
+
+  .card,
+  .panel,
+  .metrics > div {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .card:hover,
+  .panel:hover,
+  .metrics > div:hover {
+    transform: translate3d(0, -2px, 0);
+  }
 
   .rail button,
   .btn,
@@ -724,13 +762,17 @@ button.edit-toggle:disabled, button.revalidate:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page,
-  .card,
-  .panel,
-  .metrics > div,
-  .state-empty,
+  .ambient,
+  .brand::before,
+  .btn.primary,
+  button.primary,
+  button.approve,
+  .tape b,
+  .pill.hot,
   .countdown,
   .tick { animation: none; }
+
+  .ambient { opacity: 0.75; transform: none; will-change: auto; }
 
   .card,
   .panel,
