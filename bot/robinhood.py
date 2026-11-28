@@ -18,7 +18,7 @@ def _probe_once(url: str, method: str, timeout: float) -> dict[str, Any]:
         headers={
             "Accept": "application/json",
             "Content-Type": "application/json",
-            "User-Agent": "daymark-bot/0.1",
+            "User-Agent": "stampfill-bot/0.1",
         },
     )
     try:

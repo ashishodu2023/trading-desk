@@ -1,4 +1,4 @@
-"""5-minute bar helpers for Daymark ORB."""
+"""5-minute bar helpers for Stampfill ORB."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Bridge Daymark ORB bot signals into the approval-desk proposal path."""
+"""Bridge ORB bot signals into the Stampfill approval-desk proposal path."""
 
 from services.orb_bridge.propose import (
     CHART_DESK_URL,

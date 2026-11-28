@@ -135,7 +135,7 @@ def run_symbol(
             "status": "proposed",
             "proposal": desk,
             "note": (
-                "ORB signal became a Daymark approval-desk proposal. "
+                "ORB signal became a Stampfill approval-desk proposal. "
                 "Approve it in the React desk to paper-fill. No order was placed yet."
             ),
         }

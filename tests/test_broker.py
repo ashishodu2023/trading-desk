@@ -32,7 +32,7 @@ def test_paper_capabilities_are_not_live(session):
     caps = paper.capabilities()
     assert caps["broker"] == "paper"
     assert caps["live_trading"] is False
-    assert caps["status"] == "paper"
+    assert caps["status"] == "connected"
     assert paper.live_trading is False
 
 

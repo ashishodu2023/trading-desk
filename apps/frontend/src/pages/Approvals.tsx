@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, Proposal } from "../api";
 import { Countdown } from "../components/Countdown";
 import { OrbChart } from "../components/OrbChart";
 import { EmptyState, ErrorBanner } from "../components/States";
+import { useVisibleInterval } from "../hooks/useVisibleInterval";
 import { money, shares } from "../format";
 
 function riskClass(outcome: string): string {
@@ -27,7 +28,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
   const [draft, setDraft] = useState({ quantity: "", stop_price: "", target_price: "" });
   const [busy, setBusy] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       const payload = await api.proposals();
       setRows(payload.proposals);
@@ -36,16 +37,15 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load proposals");
     }
-  }
+  }, []);
+
+  useVisibleInterval(() => {
+    void load();
+  }, 5_000);
 
   useEffect(() => {
-    void load();
-    const poll = window.setInterval(() => void load(), 1000);
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => {
-      window.clearInterval(poll);
-      window.clearInterval(tick);
-    };
+    return () => window.clearInterval(tick);
   }, []);
 
   function secondsLeft(proposal: Proposal): number {
@@ -156,10 +156,10 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
         </div>
         <div className="row" style={{ marginTop: 0 }}>
           <button className="btn" disabled={busy} onClick={() => void runOrbDemo()}>
-            {busy ? "Working…" : "ORB paper propose"}
+            {busy ? "Working…" : "ORB propose"}
           </button>
           <button className="btn primary" disabled={busy} onClick={() => void runCycle()}>
-            {busy ? "Working…" : "Run paper cycle"}
+            {busy ? "Working…" : "Run cycle"}
           </button>
         </div>
       </div>
@@ -168,7 +168,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
         <div className="panel receipt" style={{ marginBottom: 12 }}>
           <p>{receipt}</p>
           <button className="btn" style={{ marginTop: 8 }} onClick={onViewOrders}>
-            View paper orders
+            View orders
           </button>
         </div>
       )}
@@ -177,7 +177,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
         {open.length === 0 && (
           <EmptyState
             title="Nothing is waiting"
-            detail="Run a paper cycle to mint a signal and a proposal. A signal does not place an order."
+            detail="Run a cycle to mint a signal and a proposal. A signal does not place an order."
           />
         )}
         {open.map((proposal) => {
@@ -193,7 +193,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                   <span className="badge quiet">
                     {proposal.quote?.source && !["demo_delayed", "paper_sample", "offline_demo"].includes(proposal.quote.source)
                       ? `Quote · ${proposal.quote.source}`
-                      : "Paper / delayed"}
+                      : "Delayed"}
                   </span>
                   {expired && <span className="stamp">EXPIRED</span>}
                   {blocked && !expired && <span className="stamp">BLOCKED</span>}
@@ -208,7 +208,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                     <b>
                       {proposal.quote
                         ? `${money(proposal.quote.bid)} / ${money(proposal.quote.ask)} / ${money(proposal.quote.last)}`
-                        : money(proposal.reference_price)}
+                        : "—"}
                     </b>
                   </div>
                   <div className="fact">
@@ -227,7 +227,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                 <div className="reasons">
                   {proposal.risk_reasons.map((reason) => (
                     <p key={reason.code} className={`reason ${reason.severity}`}>
-                      {reason.code === "DEMO_DELAYED_FEED" ? "PAPER_DELAYED_FEED" : reason.code}: {reason.message}
+                      {reason.code === "DEMO_DELAYED_FEED" ? "DELAYED_FEED" : reason.code}: {reason.message}
                     </p>
                   ))}
                 </div>
@@ -263,7 +263,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                   <Countdown seconds={left} late={expired} />
                 </div>
                 <button className="approve" disabled={busy || expired || blocked} onClick={() => void onApprove(proposal)}>
-                  Approve paper order
+                  Approve order
                 </button>
                 <button className="reject" disabled={busy} onClick={() => void onReject(proposal)}>
                   Reject

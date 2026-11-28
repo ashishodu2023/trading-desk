@@ -74,7 +74,7 @@ class AlpacaPaperBroker:
             "connected": credentials_configured(),
             "live_trading": False,
             "can_submit_live": False,
-            "status": "paper" if credentials_configured() else "not_connected",
+            "status": "connected" if credentials_configured() else "not_connected",
             "mode": "paper",
             "asset_classes": ["equity", "etf", "crypto"],
             "credentials": credentials_configured(),
@@ -264,12 +264,12 @@ def alpaca_summary(broker: AlpacaPaperBroker | None = None) -> dict:
     return {
         "id": "alpaca",
         "label": "ALPACA",
-        "status": "paper",
+        "status": "connected",
         "connected": True,
         "live_trading": False,
         "mode": "paper",
         "credentials": True,
-        "message": "Connected to Alpaca paper. Live trading is off.",
+        "message": "Connected to Alpaca paper host. Live trading is off.",
         "account": account,
         "positions": positions,
     }
