@@ -1,6 +1,8 @@
 # Stampfill
 
-**[stampfill.com](https://stampfill.com)**
+**Live website:** [https://stampfill.com](https://stampfill.com)
+
+Also available at [https://www.stampfill.com](https://www.stampfill.com). The React desk is hosted on Vercel (custom domain above); the API runs on Railway.
 
 [Stampfill](https://stampfill.com) is one product: an opening-range breakout (ORB) paper bot, a Node ORB chart desk, and a React approval desk that share the same identity. Strategies can suggest trades. A person must approve the exact hashed proposal before the local book fills. Live broker orders stay off.
 
@@ -203,4 +205,4 @@ Local frontend without Vercel: leave `VITE_API_BASE` unset so Vite proxies `/api
 
 Pages: Dashboard, Markets, Signals, Charts, Approvals, Orders, Portfolio, Risk, Strategies, Backtest, Brokers, Audit.
 
-Site: [stampfill.com](https://stampfill.com)
+**Live:** [https://stampfill.com](https://stampfill.com) · [www](https://www.stampfill.com) · desk on Vercel · API on Railway
