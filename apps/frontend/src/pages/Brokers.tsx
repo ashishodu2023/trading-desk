@@ -58,11 +58,9 @@ export function Brokers() {
     try {
       const fields = drafts[broker.id] ?? {};
       const result = await api.saveBrokerCredentials(broker.id, fields);
+      // Backend probes Alpaca on save; refresh list so status / balances update.
       setNotice(result.message);
-      if (broker.id === "alpaca") {
-        const test = await api.testBroker(broker.id);
-        setNotice(test.message || result.message);
-      }
+      setDrafts((prev) => ({ ...prev, [broker.id]: {} }));
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save credentials");
@@ -72,6 +70,10 @@ export function Brokers() {
   }
 
   async function onTest(broker: BrokerRow) {
+    if (broker.id === "local") {
+      setNotice("Stampfill local book is always available. No API keys required.");
+      return;
+    }
     setBusy(`test:${broker.id}`);
     setError("");
     setNotice("");
@@ -230,9 +232,13 @@ export function Brokers() {
                   {row.message ? <p className="note">{row.message}</p> : null}
                 </div>
                 <div className="row" style={{ marginTop: 0 }}>
-                  <button className="btn" disabled={!!busy} onClick={() => void onTest(row)}>
-                    {busy === `test:${row.id}` ? "Testing…" : "Test / connect"}
-                  </button>
+                  {row.id !== "local" ? (
+                    <button className="btn" disabled={!!busy} onClick={() => void onTest(row)}>
+                      {busy === `test:${row.id}` ? "Connecting…" : "Connect"}
+                    </button>
+                  ) : (
+                    <span className="pill">Connected</span>
+                  )}
                 </div>
               </div>
               {canKeys && (
@@ -249,14 +255,22 @@ export function Brokers() {
                       <input
                         type={field.toLowerCase().includes("secret") || field.toLowerCase().includes("pass") ? "password" : "text"}
                         autoComplete="off"
-                        placeholder={field === "base_url" ? "https://api.alpaca.markets (practice host)" : ""}
+                        placeholder={
+                          field === "base_url"
+                            ? "https://paper-api.alpaca.markets"
+                            : field === "api_key"
+                              ? "PK…"
+                              : field === "api_secret"
+                                ? "Secret key"
+                                : ""
+                        }
                         value={drafts[row.id]?.[field] ?? ""}
                         onChange={(event) => setField(row.id, field, event.target.value)}
                       />
                     </label>
                   ))}
                   <button className="primary" type="submit" disabled={!!busy}>
-                    {busy === `save:${row.id}` ? "Saving…" : "Save & connect"}
+                    {busy === `save:${row.id}` ? "Connecting…" : "Save & connect"}
                   </button>
                 </form>
               )}

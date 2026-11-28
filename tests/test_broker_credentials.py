@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+from services.broker_adapters.credentials import normalize_alpaca_base_url
+
+
+def test_normalize_alpaca_base_url_rejects_live_host():
+    assert normalize_alpaca_base_url("") == "https://paper-api.alpaca.markets"
+    assert normalize_alpaca_base_url("https://api.alpaca.markets") == "https://paper-api.alpaca.markets"
+    assert normalize_alpaca_base_url("https://api.alpaca.markets (practice host)") == "https://paper-api.alpaca.markets"
+    assert normalize_alpaca_base_url("paper-api.alpaca.markets") == "https://paper-api.alpaca.markets"
+    assert normalize_alpaca_base_url("https://paper-api.alpaca.markets/") == "https://paper-api.alpaca.markets"
+
 
 def test_save_alpaca_credentials_and_list(client, tmp_path, monkeypatch):
     from services.broker_adapters import credentials as creds
@@ -12,6 +22,7 @@ def test_save_alpaca_credentials_and_list(client, tmp_path, monkeypatch):
     missing = client.get("/api/brokers")
     assert missing.status_code == 200
     assert missing.json()["live_trading"] is False
+    assert "alpaca" in missing.json()
     assert any(row["id"] == "robinhood" for row in missing.json()["brokers"])
 
     saved = client.post(
@@ -19,7 +30,8 @@ def test_save_alpaca_credentials_and_list(client, tmp_path, monkeypatch):
         json={
             "api_key": "PK_TEST",
             "api_secret": "SK_TEST",
-            "base_url": "https://paper-api.alpaca.markets",
+            # Live host must be coerced to the practice host on save.
+            "base_url": "https://api.alpaca.markets",
         },
     )
     assert saved.status_code == 200
@@ -27,7 +39,16 @@ def test_save_alpaca_credentials_and_list(client, tmp_path, monkeypatch):
     assert body["ok"] is True
     assert body["credentials"] is True
     assert body["live_trading"] is False
+    assert body["status"] in {"ready", "not_connected"}
     assert "PK_TEST" not in saved.text
+    stored = path.read_text(encoding="utf-8")
+    assert "paper-api.alpaca.markets" in stored
+    assert "api.alpaca.markets" not in stored.replace("paper-api.alpaca.markets", "")
+
+    local = client.post("/api/brokers/local/test")
+    assert local.status_code == 200
+    assert local.json()["ok"] is True
+    assert local.json()["status"] == "connected"
 
     stub = client.post("/api/brokers/ibkr/credentials", json={"api_key": "x", "api_secret": "y"})
     assert stub.status_code == 200

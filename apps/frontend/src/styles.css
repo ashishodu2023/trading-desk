@@ -250,6 +250,21 @@ p { margin: 0; }
   background: var(--chip);
 }
 
+button.pill.connect-pill {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--accent-2);
+  background: var(--accent-soft);
+  border-color: rgba(255, 107, 0, 0.45);
+  cursor: pointer;
+}
+
+button.pill.connect-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .pill.hot {
   color: var(--accent-2);
   background: var(--accent-soft);

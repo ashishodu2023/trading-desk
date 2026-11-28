@@ -286,18 +286,28 @@ export const api = {
       product?: string;
     }>("/api/brokers"),
   saveBrokerCredentials: (brokerId: string, fields: Record<string, string>) =>
-    request<{ ok: boolean; message: string; credentials: boolean; live_trading: boolean }>(
-      `/api/brokers/${encodeURIComponent(brokerId)}/credentials`,
-      { method: "POST", body: JSON.stringify(fields) },
-    ),
+    request<{
+      ok: boolean;
+      message: string;
+      credentials: boolean;
+      live_trading: boolean;
+      status?: string;
+      connected?: boolean;
+    }>(`/api/brokers/${encodeURIComponent(brokerId)}/credentials`, {
+      method: "POST",
+      body: JSON.stringify(fields),
+    }),
   testBroker: (brokerId: string, live_phrase_message?: string) =>
-    request<{ ok: boolean; message: string; live_trading: boolean; status?: string }>(
-      `/api/brokers/${encodeURIComponent(brokerId)}/test`,
-      {
-        method: "POST",
-        body: JSON.stringify(live_phrase_message ? { live_phrase_message } : {}),
-      },
-    ),
+    request<{
+      ok: boolean;
+      message: string;
+      live_trading: boolean;
+      status?: string;
+      connected?: boolean;
+    }>(`/api/brokers/${encodeURIComponent(brokerId)}/test`, {
+      method: "POST",
+      body: JSON.stringify(live_phrase_message ? { live_phrase_message } : {}),
+    }),
   alpacaPaperOrder: (proposal_id: number, proposal_hash: string) =>
     request<{ ok: boolean; message: string; live_trading: boolean }>("/api/brokers/alpaca/paper-order", {
       method: "POST",

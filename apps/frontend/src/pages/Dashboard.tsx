@@ -16,7 +16,13 @@ function brokerStatusLabel(status: string | undefined, connected?: boolean): str
   return raw.includes("paper") ? (connected === false ? "not connected" : "ready") : status || "—";
 }
 
-export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) {
+export function Dashboard({
+  onOpenApprovals,
+  onOpenBrokers,
+}: {
+  onOpenApprovals: () => void;
+  onOpenBrokers?: () => void;
+}) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,7 +95,12 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
       <ErrorBanner message={error} />
       {!data && !error && <EmptyState title="Loading desk" detail="Fetching account, positions, and broker registry." />}
       {!live && data && (
-        <EmptyState title="Connect broker" detail="Account equity and cash stay blank until Alpaca credentials connect and real balances load." />
+        <EmptyState
+          title="Connect broker"
+          detail="Account equity and cash stay blank until Alpaca credentials connect and real balances load."
+          actionLabel={onOpenBrokers ? "Open Brokers" : undefined}
+          onAction={onOpenBrokers}
+        />
       )}
       <div className="grid">
         <article className="card">

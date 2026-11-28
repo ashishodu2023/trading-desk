@@ -13,7 +13,10 @@ from apps.backend.app.config import ROOT
 from bot.robinhood import MCP_URL, live_orders_allowed, probe_mcp
 from bot.config import load_strategy
 
+# Mutable for tests (monkeypatch). Runtime also honors BROKER_CREDENTIALS_PATH.
 CREDS_PATH = ROOT / "data" / "broker_credentials.json"
+DEFAULT_ALPACA_PAPER_BASE = "https://paper-api.alpaca.markets"
+ALPACA_LIVE_HOSTS = {"api.alpaca.markets"}
 
 # Fields accepted per broker. Values are never echoed back on read APIs.
 BROKER_FIELDS: dict[str, list[str]] = {
@@ -27,26 +30,55 @@ BROKER_FIELDS: dict[str, list[str]] = {
 }
 
 
+def _active_creds_path() -> Path:
+    override = (os.environ.get("BROKER_CREDENTIALS_PATH") or "").strip()
+    if override and CREDS_PATH == ROOT / "data" / "broker_credentials.json":
+        return Path(override)
+    return CREDS_PATH
+
+
 def _ensure_parent() -> None:
-    CREDS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    _active_creds_path().parent.mkdir(parents=True, exist_ok=True)
 
 
 def _read_store() -> dict[str, Any]:
-    if not CREDS_PATH.exists():
+    path = _active_creds_path()
+    if not path.exists():
         return {}
     try:
-        return json.loads(CREDS_PATH.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
 
 
 def _write_store(data: dict[str, Any]) -> None:
     _ensure_parent()
-    CREDS_PATH.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path = _active_creds_path()
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     try:
-        os.chmod(CREDS_PATH, 0o600)
+        os.chmod(path, 0o600)
     except OSError:
         pass
+
+
+def normalize_alpaca_base_url(raw: str) -> str:
+    """Coerce UI/env mistakes to the Alpaca practice host. Live hosts are never kept."""
+    from urllib.parse import urlparse
+
+    value = (raw or "").strip().split()[0] if (raw or "").strip() else ""
+    if not value:
+        return DEFAULT_ALPACA_PAPER_BASE
+    if value.startswith("//"):
+        value = f"https:{value}"
+    elif "://" not in value:
+        value = f"https://{value.lstrip('/')}"
+    parsed = urlparse(value)
+    host = (parsed.hostname or "").lower()
+    if host in ALPACA_LIVE_HOSTS or (host.endswith("alpaca.markets") and "paper" not in host):
+        return DEFAULT_ALPACA_PAPER_BASE
+    if parsed.scheme != "https" or "paper" not in host:
+        return DEFAULT_ALPACA_PAPER_BASE
+    return f"https://{host}{parsed.path or ''}".rstrip("/")
 
 
 def save_credentials(broker_id: str, fields: dict[str, str]) -> dict[str, Any]:
@@ -55,21 +87,29 @@ def save_credentials(broker_id: str, fields: dict[str, str]) -> dict[str, Any]:
     if allowed is None:
         return {"ok": False, "broker": broker, "message": "Unknown broker.", "live_trading": False}
     cleaned = {key: str(fields.get(key, "") or "").strip() for key in allowed}
+    if broker == "alpaca" and "base_url" in cleaned:
+        # Empty or live host → practice host so Save & connect can succeed.
+        cleaned["base_url"] = normalize_alpaca_base_url(cleaned.get("base_url", ""))
     # Drop empty strings so partial updates do not wipe secrets unless explicit clear
     store = _read_store()
     previous = dict(store.get(broker) or {})
     for key, value in cleaned.items():
         if value:
             previous[key] = value
+    if broker == "alpaca" and not previous.get("base_url"):
+        previous["base_url"] = DEFAULT_ALPACA_PAPER_BASE
     store[broker] = previous
     _write_store(store)
     if broker == "alpaca":
         apply_alpaca_env()
+    has_keys = bool(previous.get("api_key") and previous.get("api_secret"))
     return {
         "ok": True,
         "broker": broker,
         "saved_fields": [k for k, v in previous.items() if v],
-        "credentials": bool(previous.get("api_key") and previous.get("api_secret")),
+        "credentials": has_keys,
+        "status": "ready" if has_keys else "not_connected",
+        "connected": False,
         "message": f"Saved credentials for {broker}. Secrets are not returned.",
         "live_trading": False,
     }
@@ -110,13 +150,24 @@ def apply_alpaca_env() -> None:
         os.environ["ALPACA_API_KEY"] = str(row["api_key"])
     if row.get("api_secret"):
         os.environ["ALPACA_SECRET_KEY"] = str(row["api_secret"])
-    base = row.get("base_url") or "https://paper-api.alpaca.markets"
-    os.environ["ALPACA_PAPER_BASE_URL"] = str(base)
+    base = normalize_alpaca_base_url(str(row.get("base_url") or ""))
+    os.environ["ALPACA_PAPER_BASE_URL"] = base
 
 
 def test_connectivity(broker_id: str, *, live_phrase_message: str | None = None) -> dict[str, Any]:
     """Connectivity stub. Alpaca hits paper account; Robinhood probes MCP; others stub."""
     broker = broker_id.strip().lower()
+    if broker in {"paper", "local"}:
+        return {
+            "ok": True,
+            "broker": broker,
+            "mode": "ready",
+            "status": "connected",
+            "connected": True,
+            "message": "Stampfill local book is always available. No API keys required.",
+            "credentials": False,
+            "live_trading": False,
+        }
     status = credential_status(broker)
     if broker == "alpaca":
         apply_alpaca_env()
@@ -128,6 +179,7 @@ def test_connectivity(broker_id: str, *, live_phrase_message: str | None = None)
             "broker": "alpaca",
             "mode": summary.get("mode") or "ready",
             "status": summary.get("status"),
+            "connected": bool(summary.get("connected")),
             "message": summary.get("message"),
             "credentials": summary.get("credentials"),
             "live_trading": False,

@@ -96,8 +96,9 @@ def list_brokers(paper_connected: bool = True) -> list[dict]:
             row["mode"] = "ready"
             row["credentials"] = alpaca_ready or saved
             row["status"] = "ready" if (alpaca_ready or saved) else "not_connected"
+            row["connected"] = bool(alpaca_ready or saved)
             row["message"] = (
-                "Credentials are set. Test to load balances, positions, and quotes."
+                "Credentials are set. Connect to load balances, positions, and quotes."
                 if (alpaca_ready or saved)
                 else "Enter API key, secret, and optional base URL to connect."
             )

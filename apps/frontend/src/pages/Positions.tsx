@@ -6,7 +6,7 @@ import { EmptyState, ErrorBanner } from "../components/States";
 import { useVisibleInterval } from "../hooks/useVisibleInterval";
 import { money, pnlClass, signed, shares } from "../format";
 
-export function Positions() {
+export function Positions({ onOpenBrokers }: { onOpenBrokers?: () => void }) {
   const [rows, setRows] = useState<Position[]>([]);
   const [account, setAccount] = useState<Dashboard["account"] | null>(null);
   const [error, setError] = useState("");
@@ -45,6 +45,14 @@ export function Positions() {
         </div>
       </div>
       <ErrorBanner message={error} />
+      {!live && loaded && (
+        <EmptyState
+          title="Connect broker"
+          detail="Portfolio equity and cash stay blank until Alpaca credentials connect."
+          actionLabel={onOpenBrokers ? "Open Brokers" : undefined}
+          onAction={onOpenBrokers}
+        />
+      )}
       <div className="grid">
         <article className="card">
           <span className="label">Account equity</span>

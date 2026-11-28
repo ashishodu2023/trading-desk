@@ -47,7 +47,7 @@ const LINKS: { id: View; label: string }[] = [
   { id: "audit", label: "Audit" },
 ];
 
-function Tape() {
+function Tape({ onOpenBrokers }: { onOpenBrokers: () => void }) {
   const [data, setData] = useState<DashboardData | null>(null);
 
   const load = useCallback(async () => {
@@ -84,7 +84,13 @@ function Tape() {
           P&L <Tick value={pnlLabel(account)} />
         </span>
         <span className="pill hot">Approval required</span>
-        <span className="pill">{liveBalances ? "Broker connected" : "Connect broker"}</span>
+        {liveBalances ? (
+          <span className="pill">Broker connected</span>
+        ) : (
+          <button type="button" className="pill connect-pill" onClick={onOpenBrokers}>
+            Connect broker
+          </button>
+        )}
       </div>
     </header>
   );
@@ -92,6 +98,7 @@ function Tape() {
 
 export function App() {
   const [view, setView] = useState<View>("approvals");
+  const openBrokers = () => setView("brokers");
   return (
     <div className="shell">
       <div className="ambient" aria-hidden="true" />
@@ -113,19 +120,21 @@ export function App() {
         </a>
       </aside>
       <main className="main">
-        <Tape />
+        <Tape onOpenBrokers={openBrokers} />
         {apiBaseConfigError ? (
           <ErrorBanner title="API base missing" message={apiBaseConfigError} />
         ) : null}
         <div className="page" key={view}>
-          {view === "dashboard" && <Dashboard onOpenApprovals={() => setView("approvals")} />}
+          {view === "dashboard" && (
+            <Dashboard onOpenApprovals={() => setView("approvals")} onOpenBrokers={openBrokers} />
+          )}
           {view === "markets" && <Markets />}
           {view === "signals" && <Signals />}
           {view === "charts" && <Charts />}
           {view === "approvals" && <Approvals onViewOrders={() => setView("orders")} />}
           {view === "orders" && <Orders />}
-          {view === "portfolio" && <Positions />}
-          {view === "risk" && <Risk />}
+          {view === "portfolio" && <Positions onOpenBrokers={openBrokers} />}
+          {view === "risk" && <Risk onOpenBrokers={openBrokers} />}
           {view === "strategies" && <Strategies onOpenApprovals={() => setView("approvals")} />}
           {view === "backtest" && <Backtest />}
           {view === "brokers" && <Brokers />}
