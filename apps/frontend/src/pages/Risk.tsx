@@ -3,7 +3,7 @@ import { api, RiskState } from "../api";
 import { cashLabel, connectHint, equityLabel, exposureLabel, hasLiveBalances, pnlLabel } from "../balances";
 import { EmptyState, ErrorBanner } from "../components/States";
 
-export function Risk() {
+export function Risk({ onOpenBrokers }: { onOpenBrokers?: () => void }) {
   const [state, setState] = useState<RiskState | null>(null);
   const [error, setError] = useState("");
 
@@ -45,7 +45,14 @@ export function Risk() {
         </div>
       </header>
       <ErrorBanner message={error} />
-      {!live && <EmptyState title="Connect broker" detail="Risk dollars stay blank until real broker balances load." />}
+      {!live && (
+        <EmptyState
+          title="Connect broker"
+          detail="Risk dollars stay blank until real broker balances load."
+          actionLabel={onOpenBrokers ? "Open Brokers" : undefined}
+          onAction={onOpenBrokers}
+        />
+      )}
       <div className="metrics">
         <div>
           <span>Equity</span>

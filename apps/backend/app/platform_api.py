@@ -295,14 +295,15 @@ def brokers() -> dict:
             row["live_trading"] = False
             row["credentials"] = summary["credentials"]
             row["message"] = summary["message"]
-            row["mode"] = "paper"
+            row["mode"] = "ready"
             row["fields"] = BROKER_FIELDS.get("alpaca", [])
         elif row["id"] in BROKER_FIELDS:
             row["fields"] = BROKER_FIELDS[row["id"]]
     return {
         "brokers": rows,
         "live_trading": False,
-        "credentials": False,
+        "credentials": bool(summary.get("credentials")),
+        "alpaca": summary,
         "alpaca_paper": summary,
         "chart_desk_url": CHART_DESK_URL,
         "product": "Stampfill",
@@ -315,6 +316,18 @@ def broker_credentials(broker_id: str, body: BrokerCredentialsIn) -> dict:
     result = save_credentials(broker_id, payload)
     if not result.get("ok"):
         raise HTTPException(status_code=404, detail=result)
+    # Save & connect: immediately probe so the Brokers page can refresh status.
+    if broker_id.strip().lower() == "alpaca" and result.get("credentials"):
+        probe = test_connectivity("alpaca")
+        result = {
+            **result,
+            "status": probe.get("status") or result.get("status"),
+            "connected": bool(probe.get("connected") or probe.get("ok")),
+            "message": probe.get("message") or result.get("message"),
+            "account": probe.get("account"),
+            "positions": probe.get("positions") or [],
+            "quotes": probe.get("quotes") or [],
+        }
     return result
 
 
