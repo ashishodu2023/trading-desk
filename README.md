@@ -1,15 +1,15 @@
-# Daymark
+# Stampfill
 
-Daymark is one local product: an opening-range breakout (ORB) paper bot, a Node ORB chart desk, and a React approval desk that share the same identity. Strategies can suggest trades. A person must approve the exact hashed proposal before the local paper book fills. Live broker orders stay off.
+[Stampfill](https://stampfill.com) is one product: an opening-range breakout (ORB) paper bot, a Node ORB chart desk, and a React approval desk that share the same identity. Strategies can suggest trades. A person must approve the exact hashed proposal before the local paper book fills. Live broker orders stay off.
 
 This is not financial advice. You can lose money, including everything deposited in a broker or agent account.
 
 ## How a trade moves
 
 1. The ORB bot (`python -m bot demo|scan`) or a desk strategy writes a signal. A signal never places an order.
-2. Daymark ORB signals are bridged into the approval desk as hashed, risk-checked proposals (status `pending`).
+2. Stampfill ORB signals are bridged into the approval desk as hashed, risk-checked proposals (status `pending`).
 3. The risk engine returns `PASS`, `PASS_WITH_WARNING`, `REJECT`, or `HALT_NEW_ENTRIES`.
-4. You approve that exact unexpired hash. Daymark rechecks the quote and the risk rules.
+4. You approve that exact unexpired hash. Stampfill rechecks the quote and the risk rules.
 5. Only then does the local paper book fill. Reject and edit are separate. An edit recomputes the hash and runs risk again.
 6. Optional: after approval, send the same hash to **Alpaca paper** from Brokers. Live hosts are refused.
 
@@ -42,7 +42,7 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. Vite proxies `/api` to port 8000. Brand: **Daymark**.
+Open http://127.0.0.1:5173. Vite proxies `/api` to port 8000. Brand: **Stampfill** ([stampfill.com](https://stampfill.com)).
 
 Markets / Charts / Approvals prefer public market data: Alpaca Data API when `ALPACA_API_KEY` + `ALPACA_SECRET_KEY` are set (optional `ALPACA_DATA_BASE_URL`, default `https://data.alpaca.markets`), otherwise Yahoo. Paper-sample quotes are used only if the public API fails. This path never submits live orders.
 
@@ -67,7 +67,7 @@ python -m bot check
 python -m bot status
 ```
 
-`demo` and `scan` create Daymark approval-desk proposals when the local SQLite desk DB is available (default under `data/`). Use `--no-propose` for a journal-only preview. Neither command places a live order.
+`demo` and `scan` create Stampfill approval-desk proposals when the local SQLite desk DB is available (default under `data/`). Use `--no-propose` for a journal-only preview. Neither command places a live order.
 
 Mint an ORB proposal without the UI:
 
@@ -75,7 +75,7 @@ Mint an ORB proposal without the UI:
 curl -s -X POST http://127.0.0.1:8000/api/orb/demo-propose | python3 -m json.tool
 ```
 
-React page chrome is owned by the Daymark Quantum restyle; use the API client helpers in `apps/frontend/src/api.ts` (`orbDemoPropose`, `saveBrokerCredentials`, `testBroker`) when wiring buttons into that look.
+React page chrome is the Stampfill desk UI; use the API client helpers in `apps/frontend/src/api.ts` (`orbDemoPropose`, `saveBrokerCredentials`, `testBroker`) when wiring buttons into that look.
 
 ### 5. Tests
 
@@ -93,22 +93,22 @@ PYTHONPATH=. pytest
 5. Stop for the day after a 1.5% realized loss. No new entries after 3:00 p.m. Flatten by 3:45 p.m.
 6. PDT default: 3 round trips / 5 business days unless `pdt.exempt` is true in `config/strategy.json`.
 
-Edit limits in `config/strategy.json`. `"mode"` stays `"paper"` until you deliberately change it. Live Robinhood orders also require the exact phrase `place live orders` in the message. Daymark does not turn that on for you.
+Edit limits in `config/strategy.json`. `"mode"` stays `"paper"` until you deliberately change it. Live Robinhood orders also require the exact phrase `place live orders` in the message. Stampfill does not turn that on for you.
 
 ## Brokers
 
 Bring your own keys. Do not commit them. The Brokers page saves keys under `data/broker_credentials.json` (gitignored).
 
-- **Daymark paper book** — always available after human approval; no keys.
+- **Stampfill paper book** — always available after human approval; no keys.
 - **Alpaca** — paper only. Enter keys in the UI or set `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, and `ALPACA_PAPER_BASE_URL=https://paper-api.alpaca.markets`. Live host `api.alpaca.markets` is refused. Sending a paper order still requires an approved proposal plus a fresh risk check.
 - **IBKR, Schwab, OANDA, Coinbase, Kraken** — save keys + connectivity test stubs. No live API calls.
 - **Robinhood MCP** — stub + MCP probe (`python -m bot check`). Connectivity tests never place orders.
 
 ## Approval desk markets
 
-Daymark seeds real US equity and ETF symbols (SPY, QQQ, IWM, AAPL, MSFT, NVDA, TSLA, AMZN, META, GOOGL, plus GLD/GDX for pairs) with a $100,000 paper account. Desk risk: 0.25% new-position risk, 1% daily loss, 10% max order notional, 50% max gross exposure. Shorts and leverage are off. Pause and kill switch block new risk-increasing paper orders; they do not liquidate.
+Stampfill seeds real US equity and ETF symbols (SPY, QQQ, IWM, AAPL, MSFT, NVDA, TSLA, AMZN, META, GOOGL, plus GLD/GDX for pairs) with a $100,000 paper account. Desk risk: 0.25% new-position risk, 1% daily loss, 10% max order notional, 50% max gross exposure. Shorts and leverage are off. Pause and kill switch block new risk-increasing paper orders; they do not liquidate.
 
-## Postgres (optional)
+## Postgres (local optional)
 
 ```bash
 docker compose up -d
@@ -116,45 +116,82 @@ DATABASE_URL=postgresql+psycopg://trading:trading@127.0.0.1:5432/trading \
   PYTHONPATH=. uvicorn apps.backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
-## Deploy on Railway
+Production uses **Railway Postgres** via `DATABASE_URL` (see below). Heroku-style `postgres://` / `postgresql://` URLs are normalized to `postgresql+psycopg://`.
 
-One web service builds the React desk and serves it from FastAPI (`Dockerfile` + `railway.json`). SQLite is fine for a first deploy; attach Railway Postgres and set `DATABASE_URL` when you want persistence (Heroku-style `postgres://` / `postgresql://` URLs are normalized to `postgresql+psycopg://`).
+## Deploy (Railway API + Postgres, Vercel React)
 
-Do not commit secrets. Put tokens and broker keys only in Railway (or Cursor) environment variables.
+Split deploy: Railway runs the FastAPI API against real Postgres; Vercel hosts the React desk and calls the Railway URL through `VITE_API_BASE`.
 
-### Option A — Railway CLI (token required)
+Do not commit secrets. Put tokens only in Railway, Vercel, or Cursor environment variables. This agent does not invent or paste tokens.
 
-1. Create a Railway account and a project linked to `ashishodu2023/trading-desk`.
-2. Add a Cursor / shell secret named `RAILWAY_TOKEN` (Project Token or Account Token from Railway → Account → Tokens). Never paste the token into chat.
+### 1. Railway — API + Postgres
+
+**Dashboard (no CLI):**
+
+1. [railway.com](https://railway.com) → New Project → Deploy from GitHub → `ashishodu2023/trading-desk` (branch `main` after merge, or this PR branch while testing).
+2. Railway uses `Dockerfile` + `railway.json` (API only; no frontend build).
+3. Add a **PostgreSQL** plugin/service in the same project.
+4. On the **API** service → Variables:
+   - `DATABASE_URL` = reference the Postgres plugin variable (Railway often exposes `${{Postgres.DATABASE_URL}}`).
+   - `CORS_ORIGINS` = your Vercel URL(s) and custom domain, comma-separated, e.g. `https://stampfill.vercel.app,https://stampfill.com,https://www.stampfill.com` (defaults already allow `*.vercel.app`, `*.up.railway.app`, and `stampfill.com`).
+5. Generate a public domain on the API service. Confirm `GET /api/health` returns `"live_trading": false` and `GET /` names `stampfill`.
+
+**CLI (needs your token — not available in this agent):**
+
+1. Create a Railway account/project linked to `ashishodu2023/trading-desk`.
+2. Store a Project or Account token as Cursor secret `RAILWAY_TOKEN` (Railway → Account → Tokens). Never paste it into chat.
 3. Then:
 
 ```bash
 npm i -g @railway/cli
-railway login --token "$RAILWAY_TOKEN"   # or: export RAILWAY_TOKEN=...
-railway link                              # select the Daymark project
-railway up                                # deploys this repo
-railway domain                            # generate a public *.up.railway.app URL
+railway login --token "$RAILWAY_TOKEN"
+railway link                              # select the Stampfill project
+railway add --database postgres           # if Postgres is not attached yet
+railway variables set CORS_ORIGINS=https://YOUR.vercel.app,https://stampfill.com
+railway up                                # deploys the API Dockerfile
+railway domain                            # public *.up.railway.app URL
 ```
 
-Optional vars on the service: `DATABASE_URL` (Railway Postgres plugin). Do not set any live-trading flags; the app ignores them.
+Copy the public API base URL (no trailing slash), e.g. `https://stampfill-api.up.railway.app`.
 
-### Option B — Railway dashboard (no CLI)
+### 2. Vercel — React frontend
 
-1. New Project → Deploy from GitHub → `ashishodu2023/trading-desk` → `main`.
-2. Railway detects `railway.json` / `Dockerfile`.
-3. Generate a domain. Open `/api/health` (expects `"live_trading": false`) then `/` for the desk.
+**Dashboard (no CLI):**
+
+1. [vercel.com](https://vercel.com) → Add New Project → Import `ashishodu2023/trading-desk`.
+2. Set **Root Directory** to `apps/frontend` (uses `apps/frontend/vercel.json`).
+3. Framework Preset: Vite. Build `npm run build`, output `dist`.
+4. Environment variable (Production + Preview):
+   - `VITE_API_BASE` = `https://YOUR-SERVICE.up.railway.app` (the Railway API URL from step 1; no trailing slash).
+5. Deploy. Optionally add domain `stampfill.com` / `www.stampfill.com` in Vercel → Domains.
+6. If you use a custom Vercel URL outside `*.vercel.app`, add it to Railway `CORS_ORIGINS`.
+
+**CLI (needs your token — not available in this agent):**
+
+```bash
+npm i -g vercel
+vercel login                              # or: export VERCEL_TOKEN=...
+cd apps/frontend
+vercel link
+vercel env add VITE_API_BASE production   # paste Railway API URL when prompted
+vercel --prod
+```
+
+Local frontend without Vercel: leave `VITE_API_BASE` unset so Vite proxies `/api` to port 8000. See `apps/frontend/.env.example` and root `.env.example`.
 
 ## Layout
 
-- `bot/` — Daymark ORB CLI (`demo`, `scan`, `check`, `status`)
+- `bot/` — Stampfill ORB CLI (`demo`, `scan`, `check`, `status`)
 - `config/strategy.json` — ORB universe and risk limits
 - `chart-desk/` — Node ORB chart on port 4173
-- `apps/backend` — FastAPI (Daymark API)
-- `apps/frontend` — React approval desk on port 5173
+- `apps/backend` — FastAPI (Stampfill API; Railway)
+- `apps/frontend` — React approval desk (Vercel; local port 5173)
+- `Dockerfile` / `railway.json` — Railway API image
+- `apps/frontend/vercel.json` — Vercel SPA settings
 - `services/orb_bridge/` — ORB signal → hashed proposal
-- `services/` — demo feed, strategies, risk, approvals, paper + Alpaca paper adapters
+- `services/` — market feed, strategies, risk, approvals, paper + Alpaca paper adapters
 - `database/` — SQLAlchemy models, seed, migrations
 - `tests/` — including ORB → proposal → approve → paper fill
 - `.cursor/mcp.json` — Robinhood MCP endpoint (optional)
 
-Pages: Dashboard, Markets, Signals, Approvals, Orders, Portfolio, Risk, Strategies, Backtest, Brokers, Audit.
+Pages: Dashboard, Markets, Signals, Charts, Approvals, Orders, Portfolio, Risk, Strategies, Backtest, Brokers, Audit.

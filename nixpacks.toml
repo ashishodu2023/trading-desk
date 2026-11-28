@@ -1,16 +1,11 @@
 # Fallback if Railway is not using the Dockerfile.
-# Prefer railway.json + Dockerfile for a single web service.
+# Prefer railway.json + Dockerfile for the API service.
+# Frontend is deployed on Vercel (apps/frontend).
 [phases.setup]
-nixPkgs = ["python312", "nodejs_20"]
+nixPkgs = ["python312"]
 
 [phases.install]
-cmds = [
-  "pip install -r requirements.txt",
-  "cd apps/frontend && npm ci"
-]
-
-[phases.build]
-cmds = ["cd apps/frontend && npm run build"]
+cmds = ["pip install -r requirements.txt"]
 
 [start]
 cmd = "uvicorn apps.backend.app.main:app --host 0.0.0.0 --port ${PORT:-8000}"

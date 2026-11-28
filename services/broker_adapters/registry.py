@@ -76,7 +76,7 @@ def list_brokers(paper_connected: bool = True) -> list[dict]:
             "id": "paper",
             "status": "connected" if paper_connected else "not_connected",
             "live_trading": False,
-            "label": "Daymark paper book",
+            "label": "Stampfill paper book",
             "mode": "paper",
         }
     ]

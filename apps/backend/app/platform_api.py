@@ -305,7 +305,7 @@ def brokers() -> dict:
         "credentials": False,
         "alpaca_paper": summary,
         "chart_desk_url": CHART_DESK_URL,
-        "product": "Daymark",
+        "product": "Stampfill",
     }
 
 
@@ -358,7 +358,7 @@ def orb_demo_propose(session: Session = Depends(get_db)) -> dict:
         **payload,
         "proposal_row": None if row is None else _proposal_payload(session, row, _symbol_map(session)),
         "chart_url": proposal.get("chart_url") or chart_url("SPY"),
-        "product": "Daymark",
+        "product": "Stampfill",
         "live_trading": False,
     }
 
@@ -366,7 +366,7 @@ def orb_demo_propose(session: Session = Depends(get_db)) -> dict:
 @router.get("/chart-desk")
 def chart_desk_info(symbol: str = "SPY") -> dict:
     return {
-        "product": "Daymark",
+        "product": "Stampfill",
         "chart_desk_url": CHART_DESK_URL,
         "symbol_url": chart_url(symbol),
         "react_desk_url": "http://127.0.0.1:5173",

@@ -20,7 +20,7 @@ def test_demo_session_papers_without_live(tmp_path, monkeypatch):
     result = demo_session(Decimal("10000"), config, propose=True)
     assert result["source"] == "offline_demo"
     assert result["mode"] == "paper"
-    assert result["product"] == "Daymark"
+    assert result["product"] == "Stampfill"
     assert result["live_trading"] is False
     assert result["results"]
     assert result["results"][0]["status"] in {

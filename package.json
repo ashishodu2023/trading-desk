@@ -1,8 +1,8 @@
 {
-  "name": "daymark",
+  "name": "stampfill",
   "private": true,
   "version": "0.1.0",
-  "description": "Daymark ORB paper chart desk (approval desk lives under apps/frontend)",
+  "description": "Stampfill ORB paper chart desk (approval desk lives under apps/frontend)",
   "type": "module",
   "scripts": {
     "start": "node chart-desk/server.mjs"

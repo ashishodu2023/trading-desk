@@ -165,7 +165,7 @@ def demo_session(equity: Decimal, config: dict[str, Any], *, propose: bool = Tru
         "equity": str(equity),
         "results": [result],
         "pdt_note": _pdt_note(config),
-        "product": "Daymark",
+        "product": "Stampfill",
         "live_trading": False,
     }
 
@@ -195,7 +195,7 @@ def scan_session(equity: Decimal, config: dict[str, Any], *, propose: bool = Tru
         "equity": str(equity),
         "results": results,
         "pdt_note": _pdt_note(config),
-        "product": "Daymark",
+        "product": "Stampfill",
         "live_trading": False,
     }
     if fallback_reason:

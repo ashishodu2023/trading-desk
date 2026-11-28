@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = ROOT / "data"
 FRONTEND_DIST = ROOT / "apps" / "frontend" / "dist"
+
+# Local Vite, Railway preview hosts, Vercel previews/production, stampfill.com.
+_DEFAULT_CORS_ORIGIN_REGEX = (
+    r"https?://(localhost|127\.0\.0\.1)(:\d+)?|"
+    r"https://.*\.up\.railway\.app|"
+    r"https://.*\.vercel\.app|"
+    r"https://([a-z0-9-]+\.)?stampfill\.com"
+)
 
 
 def normalize_database_url(url: str) -> str:
@@ -18,6 +27,15 @@ def normalize_database_url(url: str) -> str:
     if url.startswith("postgresql://") and "+psycopg" not in url.split("://", 1)[0]:
         url = "postgresql+psycopg://" + url[len("postgresql://") :]
     return url
+
+
+def cors_allow_origin_regex() -> str:
+    """Build an origin regex from CORS_ORIGINS plus safe defaults."""
+    extras = [part.strip() for part in os.environ.get("CORS_ORIGINS", "").split(",") if part.strip()]
+    if not extras:
+        return _DEFAULT_CORS_ORIGIN_REGEX
+    escaped = "|".join(re.escape(origin.rstrip("/")) for origin in extras)
+    return f"{_DEFAULT_CORS_ORIGIN_REGEX}|{escaped}"
 
 
 @dataclass(frozen=True)
