@@ -82,7 +82,7 @@ function Tape() {
         <span className={`pill ${account ? pnlClass(account.today_pnl) : ""}`}>
           P&L <Tick value={account ? signed(account.today_pnl) : "—"} />
         </span>
-        <span className="pill hot">Live trading off</span>
+        <span className="pill hot">Paper only</span>
         <span className="pill">Broker paper</span>
       </div>
     </header>
@@ -106,7 +106,7 @@ export function App() {
             </button>
           ))}
         </nav>
-        <p className="fine">Live broker submission is disabled. A signal never places an order.</p>
+        <p className="fine">A signal never places an order.</p>
       </aside>
       <main className="main">
         <Tape />

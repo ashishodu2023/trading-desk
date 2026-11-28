@@ -190,7 +190,11 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                 <div className="meta">
                   <span className={`badge ${riskClass(proposal.risk_outcome)}`}>{proposal.risk_outcome}</span>
                   <span>{proposal.order_type}</span>
-                  <span className="badge quiet">Paper / delayed</span>
+                  <span className="badge quiet">
+                    {proposal.quote?.source && !["demo_delayed", "paper_sample", "offline_demo"].includes(proposal.quote.source)
+                      ? `Quote · ${proposal.quote.source}`
+                      : "Paper / delayed"}
+                  </span>
                   {expired && <span className="stamp">EXPIRED</span>}
                   {blocked && !expired && <span className="stamp">BLOCKED</span>}
                 </div>
@@ -200,10 +204,10 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                 <p className="note">{proposal.instrument_name}</p>
                 <div className="facts">
                   <div className="fact">
-                    <span>Quote</span>
+                    <span>Bid / ask / last{proposal.quote?.source ? ` · ${proposal.quote.source}` : ""}</span>
                     <b>
                       {proposal.quote
-                        ? `${money(proposal.quote.bid)} / ${money(proposal.quote.ask)}`
+                        ? `${money(proposal.quote.bid)} / ${money(proposal.quote.ask)} / ${money(proposal.quote.last)}`
                         : money(proposal.reference_price)}
                     </b>
                   </div>

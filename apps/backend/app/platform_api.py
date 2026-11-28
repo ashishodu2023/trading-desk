@@ -55,6 +55,8 @@ def markets(session: Session = Depends(get_db)) -> dict:
     feed = refresh_feed(session)
     rows = []
     for instrument in session.query(Instrument).order_by(Instrument.asset_class, Instrument.symbol).all():
+        if instrument.symbol not in CATALOG:
+            continue
         spec = CATALOG.get(instrument.symbol)
         quote = (
             session.query(MarketQuote)
@@ -79,10 +81,15 @@ def markets(session: Session = Depends(get_db)) -> dict:
                 "ask": None if quote is None else money_str(quote.ask),
                 "last": None if quote is None else money_str(quote.last),
                 "source": None if quote is None else quote.source,
-                "demo": True,
+                "demo": False if quote is None else quote.source in {"demo_delayed", "paper_sample", "offline_demo"},
             }
         )
-    return {"markets": rows, "feed": feed["disclaimer"], "live_trading": False}
+    return {
+        "markets": rows,
+        "feed": feed["disclaimer"],
+        "source": feed.get("source"),
+        "live_trading": False,
+    }
 
 
 @router.get("/strategies")

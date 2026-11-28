@@ -155,9 +155,9 @@ def run_symbol(
 
 
 def demo_session(equity: Decimal, config: dict[str, Any], *, propose: bool = True) -> dict[str, Any]:
-    bars = synthesize_breakout_day("DEMO")
+    bars = synthesize_breakout_day("SPY")
     state = PortfolioState(equity=equity)
-    result = run_symbol("DEMO", bars, equity, config, state, propose=propose)
+    result = run_symbol("SPY", bars, equity, config, state, propose=propose)
     append_event({"cmd": "demo", "result": result, "mode": config.get("mode", "paper")})
     return {
         "mode": config.get("mode", "paper"),

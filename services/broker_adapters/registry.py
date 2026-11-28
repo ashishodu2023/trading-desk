@@ -101,16 +101,13 @@ def list_brokers(paper_connected: bool = True) -> list[dict]:
             )
         elif name == "robinhood":
             row["mode"] = "paper"
-            row["message"] = (
-                "Robinhood MCP stub. Live stays hard-off unless mode=live and the exact "
-                'phrase "place live orders" is present. Connectivity test probes MCP only.'
-            )
+            row["message"] = "Robinhood MCP stub. Connectivity test probes MCP only."
         else:
             row["mode"] = "stub"
             row["message"] = (
-                "Credentials saved locally; connectivity test is a stub. Live trading stays off."
+                "Credentials saved locally; connectivity test is a stub."
                 if saved
-                else "Enter API keys to save locally. Live trading stays off."
+                else "Enter API keys to save locally."
             )
         rows.append(row)
     return rows

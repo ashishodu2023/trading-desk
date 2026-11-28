@@ -1,4 +1,4 @@
-"""Demo instrument catalog. Prices are synthetic anchors, not a live feed."""
+"""Paper instrument catalog. Prices are synthetic anchors, not a live feed."""
 
 from __future__ import annotations
 
@@ -52,19 +52,22 @@ def _s(
     )
 
 
+# Real US stocks and ETFs only — no fake/placeholder tickers.
 CATALOG: dict[str, Spec] = {
     spec.symbol: spec
     for spec in (
         _s("SPY", "SPDR S&P 500 ETF", "etf", "ARCA", "590", "us_cash"),
         _s("QQQ", "Invesco QQQ Trust", "etf", "NASDAQ", "520", "us_cash", drift="1.35"),
-        _s("AAPL", "Apple Inc.", "equity", "NASDAQ", "230", "us_cash", drift="1.10"),
         _s("IWM", "iShares Russell 2000 ETF", "etf", "ARCA", "210", "us_cash", profile="reclaim"),
+        _s("AAPL", "Apple Inc.", "equity", "NASDAQ", "230", "us_cash", drift="1.10"),
+        _s("MSFT", "Microsoft Corporation", "equity", "NASDAQ", "430", "us_cash", drift="1.05"),
+        _s("NVDA", "NVIDIA Corporation", "equity", "NASDAQ", "130", "us_cash", drift="1.45"),
+        _s("TSLA", "Tesla, Inc.", "equity", "NASDAQ", "250", "us_cash", drift="1.55", profile="reclaim"),
+        _s("AMZN", "Amazon.com, Inc.", "equity", "NASDAQ", "200", "us_cash", drift="1.20"),
+        _s("META", "Meta Platforms, Inc.", "equity", "NASDAQ", "560", "us_cash", drift="1.25"),
+        _s("GOOGL", "Alphabet Inc. Class A", "equity", "NASDAQ", "175", "us_cash", drift="1.15"),
         _s("GLD", "SPDR Gold Shares", "etf", "ARCA", "240", "us_cash"),
         _s("GDX", "VanEck Gold Miners ETF", "etf", "ARCA", "40", "us_cash", profile="pair_lag"),
-        _s("AAPL-250C", "AAPL demo 250 call", "option", "OPRA", "6.50", "us_options", multiplier="100", tick="0.01"),
-        _s("MES", "Micro E-mini S&P 500", "future", "CME", "5900", "cme_futures", multiplier="5", tick="0.25"),
-        _s("EURUSD", "Euro / US dollar", "forex", "FX", "1.0850", "fx_global", multiplier="1000", tick="0.0001", profile="revert"),
-        _s("BTC-USD", "Bitcoin", "crypto", "CRYPTO", "65000", "crypto_24x7", tick="0.01", fractional=True),
     )
 }
 

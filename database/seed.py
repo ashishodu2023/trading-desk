@@ -44,9 +44,12 @@ def _ensure_instruments(session: Session) -> None:
                 )
             )
         else:
+            row.name = spec.name
             row.multiplier = q_money(spec.multiplier)
             row.session_calendar = spec.session_calendar
             row.asset_class = spec.asset_class
+            row.exchange = spec.exchange
+            row.tick_size = q_money(spec.tick_size)
     session.flush()
 
 

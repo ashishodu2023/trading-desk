@@ -190,7 +190,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ proposal_hash, quantity, stop_price, target_price }),
     }),
-  markets: () => request<{ markets: MarketRow[]; feed: string }>("/api/markets"),
+  markets: () => request<{ markets: MarketRow[]; feed: string; source?: string }>("/api/markets"),
   strategies: () => request<{ strategies: StrategyRow[] }>("/api/strategies"),
   risk: () => request<RiskState>("/api/risk"),
   pause: () => request<{ paused: boolean; note: string }>("/api/risk/pause", { method: "POST" }),
@@ -254,6 +254,8 @@ export type MarketRow = {
   name: string;
   asset_class: string;
   session: string | null;
+  bid?: string | null;
+  ask?: string | null;
   last: string | null;
   source: string | null;
   multiplier: string;

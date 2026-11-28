@@ -26,7 +26,7 @@ DAYMARK_ORB_KEY = "daymark_orb"
 
 
 def desk_symbol(symbol: str) -> str:
-    """Map offline DEMO labels onto a seeded desk instrument."""
+    """Map offline sample labels onto a seeded desk instrument."""
     raw = (symbol or "").strip().upper()
     if raw in {"", "DEMO"}:
         return "SPY"
@@ -268,9 +268,9 @@ def run_orb_demo_to_proposal(session: Session, equity: Decimal | None = None) ->
 
     config = load_strategy()
     paper_equity = D(equity) if equity is not None else D("10000")
-    bars = synthesize_breakout_day("DEMO")
+    bars = synthesize_breakout_day("SPY")
     state = PortfolioState(equity=paper_equity)
-    result = run_symbol("DEMO", bars, paper_equity, config, state, propose=False)
+    result = run_symbol("SPY", bars, paper_equity, config, state, propose=False)
     if result.get("status") != "signal_ready":
         append_event({"cmd": "orb_demo_propose", "result": result, "mode": "paper"})
         return {
@@ -286,7 +286,7 @@ def run_orb_demo_to_proposal(session: Session, equity: Decimal | None = None) ->
     fill = result.get("fill") or {}
     proposed = propose_orb_to_desk(
         session,
-        symbol=result.get("symbol") or "DEMO",
+        symbol=result.get("symbol") or "SPY",
         entry_price=D(signal.get("entry_price") or fill.get("entry")),
         stop=D(signal.get("stop") or fill.get("stop")),
         target=D(signal.get("target") or fill.get("target")),

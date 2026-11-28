@@ -233,7 +233,7 @@ def approve_proposal(session: Session, proposal_id: int, presented_hash: str, us
         live_session = session_for(instrument.session_calendar or "us_cash", now)
         quote_preview = latest_quote(session, instrument.id)
         source = quote_preview.source if quote_preview is not None else "demo_delayed"
-        if live_session in {"closed", "halt"} and source != "demo_delayed":
+        if live_session in {"closed", "halt"} and source not in {"demo_delayed", "paper_sample", "offline_demo", "yahoo", "alpaca"}:
             _audit(session, user.email, "approve_rejected_session", proposal, {"session": live_session})
             session.commit()
             return ActionResult(

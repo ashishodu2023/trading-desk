@@ -44,9 +44,11 @@ npm run dev
 
 Open http://127.0.0.1:5173. Vite proxies `/api` to port 8000. Brand: **Daymark**.
 
+Markets / Charts / Approvals prefer public market data: Alpaca Data API when `ALPACA_API_KEY` + `ALPACA_SECRET_KEY` are set (optional `ALPACA_DATA_BASE_URL`, default `https://data.alpaca.markets`), otherwise Yahoo. Paper-sample quotes are used only if the public API fails. This path never submits live orders.
+
 ### 3. ORB chart desk (port 4173)
 
-From the repo root (with the API optional — chart uses public/Yahoo prices with offline fallback):
+From the repo root (with the API optional — chart uses Alpaca/Yahoo with offline fallback):
 
 ```bash
 npm install
@@ -100,11 +102,11 @@ Bring your own keys. Do not commit them. The Brokers page saves keys under `data
 - **Daymark paper book** — always available after human approval; no keys.
 - **Alpaca** — paper only. Enter keys in the UI or set `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, and `ALPACA_PAPER_BASE_URL=https://paper-api.alpaca.markets`. Live host `api.alpaca.markets` is refused. Sending a paper order still requires an approved proposal plus a fresh risk check.
 - **IBKR, Schwab, OANDA, Coinbase, Kraken** — save keys + connectivity test stubs. No live API calls.
-- **Robinhood MCP** — stub + MCP probe (`python -m bot check`). Live stays hard-off unless mode is `live` and the exact phrase `place live orders` is present. Connectivity tests never place orders.
+- **Robinhood MCP** — stub + MCP probe (`python -m bot check`). Connectivity tests never place orders.
 
 ## Approval desk markets
 
-Daymark covers equity, ETF, option, future, forex, and crypto with a seeded $100,000 paper account. Desk risk: 0.25% new-position risk, 1% daily loss, 10% max order notional, 50% max gross exposure. Shorts and leverage are off. Pause and kill switch block new risk-increasing paper orders; they do not liquidate.
+Daymark seeds real US equity and ETF symbols (SPY, QQQ, IWM, AAPL, MSFT, NVDA, TSLA, AMZN, META, GOOGL, plus GLD/GDX for pairs) with a $100,000 paper account. Desk risk: 0.25% new-position risk, 1% daily loss, 10% max order notional, 50% max gross exposure. Shorts and leverage are off. Pause and kill switch block new risk-increasing paper orders; they do not liquidate.
 
 ## Postgres (optional)
 
@@ -116,7 +118,7 @@ DATABASE_URL=postgresql+psycopg://trading:trading@127.0.0.1:5432/trading \
 
 ## Deploy on Railway
 
-One web service builds the React desk and serves it from FastAPI (`Dockerfile` + `railway.json`). Live trading stays hard-off. SQLite is fine for a first deploy; attach Railway Postgres and set `DATABASE_URL` when you want persistence (Heroku-style `postgres://` / `postgresql://` URLs are normalized to `postgresql+psycopg://`).
+One web service builds the React desk and serves it from FastAPI (`Dockerfile` + `railway.json`). SQLite is fine for a first deploy; attach Railway Postgres and set `DATABASE_URL` when you want persistence (Heroku-style `postgres://` / `postgresql://` URLs are normalized to `postgresql+psycopg://`).
 
 Do not commit secrets. Put tokens and broker keys only in Railway (or Cursor) environment variables.
 

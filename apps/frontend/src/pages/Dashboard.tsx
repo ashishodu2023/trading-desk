@@ -72,7 +72,7 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
       <ErrorBanner message={error} />
       <div className="grid">
         <article className="card">
-          <span className="label">Paper equity</span>
+          <span className="label">Account equity</span>
           <strong><Tick value={data ? money(data.account.equity) : "—"} /></strong>
         </article>
         <article className="card">
@@ -135,7 +135,7 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
             ))}
           </div>
           <p className="note" style={{ marginTop: 12 }}>
-            {data?.feed.disclaimer} Pre-trade workflow: {data?.orchestration ?? "…"}. That workflow cannot submit orders.
+            {data?.feed.disclaimer} Pre-trade workflow: {data?.orchestration ?? "…"}.
           </p>
         </section>
       </div>

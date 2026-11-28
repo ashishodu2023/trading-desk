@@ -172,11 +172,18 @@ def evaluate(intent: RiskIntent, snapshot: AccountSnapshot, profile: ProfileView
                 )
             )
 
-    if snapshot.feed == "demo_delayed":
+    if snapshot.feed in {"demo_delayed", "paper_sample", "offline_demo"}:
         reasons.append(
             _warn(
                 "DEMO_DELAYED_FEED",
                 "Quote is synthetic paper data marked delayed, not a live entitled feed.",
+            )
+        )
+    elif snapshot.feed in {"yahoo", "alpaca"}:
+        reasons.append(
+            _warn(
+                "PUBLIC_MARKET_DATA",
+                f"Quote source is public {snapshot.feed} data (may be delayed); not a guaranteed entitled feed.",
             )
         )
     if snapshot.session != "regular":

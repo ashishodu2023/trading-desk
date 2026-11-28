@@ -81,7 +81,7 @@ def cumulative_vwap(bars: list[Bar]) -> list[Decimal | None]:
 
 
 def synthesize_breakout_day(
-    symbol: str = "DEMO",
+    symbol: str = "SPY",
     day: date | None = None,
     base: Decimal = Decimal("100"),
 ) -> list[Bar]:

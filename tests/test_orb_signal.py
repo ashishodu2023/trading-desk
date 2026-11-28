@@ -24,10 +24,10 @@ def _bar(day: date, t: time, o: str, h: str, l: str, c: str, v: int) -> Bar:
     )
 
 
-def test_demo_series_produces_breakout():
+def test_spy_series_produces_breakout():
     config = load_strategy()
-    bars = synthesize_breakout_day("DEMO")
-    signal = evaluate_orb("DEMO", bars, config)
+    bars = synthesize_breakout_day("SPY")
+    signal = evaluate_orb("SPY", bars, config)
     assert not isinstance(signal, SignalReject)
     assert signal.entry_price > signal.or_high
     assert signal.entry_price > signal.vwap

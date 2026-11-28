@@ -87,7 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
         "demo",
         help="Offline breakout replay → Daymark approval-desk proposal (no live orders)",
     )
-    demo.add_argument("--equity", default="10000", help="Paper equity (default 10000)")
+    demo.add_argument("--equity", default="10000", help="Account equity (default 10000)")
     demo.add_argument(
         "--no-propose",
         action="store_true",
@@ -99,7 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
         "scan",
         help="Scan universe on today's 5m bars; qualifying signals become desk proposals",
     )
-    scan.add_argument("--equity", default="10000", help="Paper equity (default 10000)")
+    scan.add_argument("--equity", default="10000", help="Account equity (default 10000)")
     scan.add_argument(
         "--no-propose",
         action="store_true",

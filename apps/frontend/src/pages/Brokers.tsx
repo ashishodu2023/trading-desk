@@ -100,8 +100,8 @@ export function Brokers() {
         ) : null}
       </header>
       <p className="muted">
-        Live trading stays off. The local paper book does not need a broker key. Alpaca is used only when paper
-        credentials are set, and only after a person approves the proposal.
+        The local paper book does not need a broker key. Alpaca is used only when paper credentials are set, and only
+        after a person approves the proposal.
       </p>
       <ErrorBanner message={error} />
       {notice && <p className="receipt">{notice}</p>}
@@ -115,16 +115,16 @@ export function Brokers() {
         <>
           <div className="grid">
             <article className="card">
-              <span className="label">Alpaca paper equity</span>
+              <span className="label">Account equity</span>
               <strong>{money(alpaca.account.equity ?? "")}</strong>
             </article>
             <article className="card">
-              <span className="label">Alpaca paper cash</span>
+              <span className="label">Cash</span>
               <strong>{money(alpaca.account.cash ?? "")}</strong>
             </article>
             <article className="card">
-              <span className="label">Live trading</span>
-              <strong>Off</strong>
+              <span className="label">Mode</span>
+              <strong>Paper</strong>
             </article>
           </div>
           <section className="panel table-wrap">
@@ -174,7 +174,7 @@ export function Brokers() {
                     {row.status}
                     {row.mode ? ` · ${row.mode}` : ""}
                     {row.credentials ? " · credentials saved" : ""}
-                    {row.live_trading ? " · live on" : " · live off"}
+                    {row.live_trading ? " · live" : " · paper"}
                   </p>
                   {row.message ? <p className="note">{row.message}</p> : null}
                 </div>

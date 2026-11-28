@@ -310,13 +310,13 @@ def test_dashboard_matches_portfolio_after_two_fills(client):
     assert client.get("/api/orders").json()["orders"] == []
     approved = client.post(f"/api/proposals/{spy['id']}/approve", json={"proposal_hash": spy["proposal_hash"]})
     assert approved.status_code == 200, approved.text
-    second = client.post("/api/cycles", params={"strategy_key": "momentum", "symbol": "BTC-USD"})
+    second = client.post("/api/cycles", params={"strategy_key": "momentum", "symbol": "NVDA"})
     assert second.status_code == 200, second.text
-    btc = second.json()["proposal"]
-    assert btc["symbol"] == "BTC-USD"
+    nvda = second.json()["proposal"]
+    assert nvda["symbol"] == "NVDA"
     assert len(client.get("/api/orders").json()["orders"]) == 1
-    crypto = client.post(f"/api/proposals/{btc['id']}/approve", json={"proposal_hash": btc["proposal_hash"]})
-    assert crypto.status_code == 200, crypto.text
+    second_fill = client.post(f"/api/proposals/{nvda['id']}/approve", json={"proposal_hash": nvda["proposal_hash"]})
+    assert second_fill.status_code == 200, second_fill.text
     dashboard = client.get("/api/dashboard").json()
     portfolio = client.get("/api/positions").json()
     for key in ("equity", "cash", "today_pnl", "gross_exposure"):
@@ -324,7 +324,7 @@ def test_dashboard_matches_portfolio_after_two_fills(client):
     left = {(row["symbol"], row["quantity"], row["mark"], row["unrealized_pnl"]) for row in dashboard["positions"]}
     right = {(row["symbol"], row["quantity"], row["mark"], row["unrealized_pnl"]) for row in portfolio["positions"]}
     assert left == right
-    assert {row["symbol"] for row in dashboard["positions"]} == {"SPY", "BTC-USD"}
+    assert {row["symbol"] for row in dashboard["positions"]} == {"SPY", "NVDA"}
     assert len(client.get("/api/orders").json()["orders"]) == 2
     assert client.get("/api/signals").json()["signals"]
     assert Signal is not None

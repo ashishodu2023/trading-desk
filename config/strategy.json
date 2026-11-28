@@ -1,7 +1,7 @@
 {
   "mode": "paper",
   "timezone": "America/New_York",
-  "universe": ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "AMD", "META", "AMZN"],
+  "universe": ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "TSLA", "AMZN", "META", "GOOGL", "IWM"],
   "bar_timeframe": "5m",
   "opening_range": {
     "start": "09:30",

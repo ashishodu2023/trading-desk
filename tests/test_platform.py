@@ -36,13 +36,13 @@ def test_kill_switch_blocks_new_paper_orders_and_does_not_liquidate(session):
     assert session.query(Position).count() == 0
 
 
-def test_crypto_proposal_approves_to_one_paper_order(session):
-    state = run_cycle(session, strategy_key="momentum", symbol="BTC-USD")
+def test_nvda_momentum_proposal_approves_to_one_paper_order(session):
+    state = run_cycle(session, strategy_key="momentum", symbol="NVDA")
     assert state["stopped_reason"] is None
     proposal = session.get(TradeProposal, state["proposal_id"])
     instrument = session.get(Instrument, proposal.instrument_id)
-    assert instrument.asset_class == "crypto"
-    assert instrument.symbol == "BTC-USD"
+    assert instrument.asset_class == "equity"
+    assert instrument.symbol == "NVDA"
     assert session.query(Order).count() == 0
     first = approve_proposal(session, proposal.id, proposal.proposal_hash, _user_id(session))
     assert first.ok is True
@@ -53,7 +53,7 @@ def test_crypto_proposal_approves_to_one_paper_order(session):
     assert session.query(Order).count() == 1
     position = session.query(Position).filter_by(instrument_id=instrument.id).one()
     assert D(position.quantity) > 0
-    assert D(position.quantity) != D(position.quantity).to_integral_value()
+    assert D(position.quantity) == D(position.quantity).to_integral_value()
 
 
 def test_backtest_creates_no_orders_and_does_not_promote(session):

@@ -1,13 +1,19 @@
-"""5m RTH bars for the Daymark desk chart. Yahoo with offline paper-sample fallback."""
+"""5m RTH bars for the Daymark desk chart.
+
+Prefer Alpaca market data when keys are set, then Yahoo, then offline paper sample.
+Never submits orders.
+"""
 
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
+
+from services.market_data.public_feed import alpaca_bars, alpaca_data_configured
 
 ET = ZoneInfo("America/New_York")
 
@@ -48,7 +54,7 @@ def synthesize_bars(symbol: str = "SPY") -> dict[str, Any]:
         l = round(min(o, c) - 0.05, 2)
         bars.append(mk(hh, mm, o, h, l, c, 90000))
         price = c
-    return {"symbol": symbol.upper(), "source": "offline_demo", "bars": bars}
+    return {"symbol": symbol.upper(), "source": "paper_sample", "bars": bars}
 
 
 def yahoo_bars(symbol: str) -> dict[str, Any]:
@@ -95,9 +101,16 @@ def yahoo_bars(symbol: str) -> dict[str, Any]:
 
 
 def load_bars(symbol: str = "SPY") -> dict[str, Any]:
+    errors: list[str] = []
+    if alpaca_data_configured():
+        try:
+            return alpaca_bars(symbol)
+        except (HTTPError, URLError, TimeoutError, RuntimeError, OSError, ValueError, KeyError, IndexError) as err:
+            errors.append(f"alpaca: {err}")
     try:
         return yahoo_bars(symbol)
     except (HTTPError, URLError, TimeoutError, RuntimeError, OSError, ValueError, KeyError, IndexError) as err:
-        data = synthesize_bars(symbol)
-        data["fallback_reason"] = str(err)
-        return data
+        errors.append(f"yahoo: {err}")
+    data = synthesize_bars(symbol)
+    data["fallback_reason"] = "; ".join(errors) or "public bars unavailable"
+    return data

@@ -33,7 +33,7 @@ export function Orders() {
       <div className="page-head">
         <div>
           <h1>Orders</h1>
-          <p>Paper fills only. The broker column stays paper, and live trading stays off.</p>
+          <p>Paper fills only. The broker column stays paper.</p>
         </div>
       </div>
       <ErrorBanner message={error} />

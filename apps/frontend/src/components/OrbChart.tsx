@@ -73,7 +73,10 @@ function findBreakout(bars: Bar[], or: { high: number; volume: number } | null, 
 }
 
 function sourceLabel(source: string): string {
-  if (source === "offline_demo" || source === "demo" || source === "demo_delayed") return "paper sample";
+  if (source === "offline_demo" || source === "demo" || source === "demo_delayed" || source === "paper_sample") {
+    return "paper sample";
+  }
+  if (source === "alpaca" || source === "yahoo") return source;
   return source;
 }
 
