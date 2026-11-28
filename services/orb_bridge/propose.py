@@ -55,6 +55,8 @@ def ensure_daymark_orb_strategy(session: Session) -> tuple[Strategy, StrategyVer
         )
         session.add(strategy)
         session.flush()
+    elif strategy.name != "Stampfill ORB (5m)":
+        strategy.name = "Stampfill ORB (5m)"
     version = (
         session.query(StrategyVersion)
         .filter_by(strategy_id=strategy.id, is_active=True)

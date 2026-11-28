@@ -68,6 +68,10 @@ def _ensure_strategies(session: Session) -> None:
             )
             session.add(strategy)
             session.flush()
+        else:
+            strategy.name = item["name"]
+            strategy.description = item["description"]
+            strategy.enabled = True
         version = (
             session.query(StrategyVersion)
             .filter_by(strategy_id=strategy.id, version=1)
