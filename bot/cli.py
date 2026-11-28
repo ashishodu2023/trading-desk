@@ -41,7 +41,7 @@ def cmd_check(_: argparse.Namespace) -> int:
     config = load_strategy()
     probe = probe_mcp()
     payload = {
-        "product": "Daymark",
+        "product": "Stampfill",
         "mode": config.get("mode", "paper"),
         "config_path": str(CONFIG_PATH),
         "mcp_url": MCP_URL,
@@ -62,7 +62,7 @@ def cmd_status(_: argparse.Namespace) -> int:
     config = load_strategy()
     events = read_events(limit=10)
     payload = {
-        "product": "Daymark",
+        "product": "Stampfill",
         "mode": config.get("mode", "paper"),
         "universe": config.get("universe", []),
         "journal": str(JOURNAL_PATH),

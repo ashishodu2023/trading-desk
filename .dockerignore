@@ -19,3 +19,5 @@ broker-credentials.key
 tests
 **/coverage
 artifacts
+apps/frontend/node_modules
+apps/frontend/dist

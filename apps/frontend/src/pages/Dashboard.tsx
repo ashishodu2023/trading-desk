@@ -56,7 +56,7 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
         <div>
           <h1>Dashboard</h1>
           <p>
-            {data ? `${data.user.display_name} · ${data.feed.timezone} session ${data.feed.session}` : "Loading Daymark"}
+            {data ? `${data.user.display_name} · ${data.feed.timezone} session ${data.feed.session}` : "Loading Stampfill"}
             {data ? ` · bars ${data.feed.session_label}` : ""}
           </p>
         </div>

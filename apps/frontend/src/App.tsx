@@ -71,7 +71,7 @@ function Tape() {
       <div>
         <b>PAPER / DELAYED</b>
         <p>
-          {data ? `${data.feed.timezone} · ${data.feed.session} · ${data.feed.session_label}` : "Daymark"}
+          {data ? `${data.feed.timezone} · ${data.feed.session} · ${data.feed.session_label}` : "Stampfill"}
           {" · "}
           {(data?.feed.disclaimer ?? "Paper delayed quotes. Not a live entitled feed.").replace(/\bDemo\b/gi, "Paper")}
         </p>
@@ -96,8 +96,8 @@ export function App() {
       <div className="ambient" aria-hidden="true" />
       <aside className="rail">
         <div className="brand">
-          <strong>Daymark</strong>
-          <span>Review before fill</span>
+          <strong>Stampfill</strong>
+          <span>stampfill.com · review before fill</span>
         </div>
         <nav>
           {LINKS.map((link) => (

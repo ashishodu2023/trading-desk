@@ -58,7 +58,7 @@ def test_cli_demo_proposes_into_desk(tmp_path, monkeypatch):
         seed(session)
     config = load_strategy()
     result = demo_session(Decimal("10000"), config, propose=True)
-    assert result["product"] == "Daymark"
+    assert result["product"] == "Stampfill"
     assert result["live_trading"] is False
     row = result["results"][0]
     assert row["status"] == "proposed", row.get("proposal")
@@ -72,7 +72,7 @@ def test_orb_api_demo_propose_and_approve(client):
     assert response.status_code == 200
     body = response.json()
     assert body["live_trading"] is False
-    assert body["product"] == "Daymark"
+    assert body["product"] == "Stampfill"
     proposal = body["proposal"]
     assert proposal and proposal["proposal_id"]
     proposal_hash = proposal["proposal_hash"]

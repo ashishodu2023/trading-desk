@@ -1,4 +1,4 @@
-"""FastAPI entrypoint for the Daymark paper trading desk."""
+"""FastAPI entrypoint for the Stampfill paper trading desk."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from apps.backend.app.api import router
-from apps.backend.app.config import FRONTEND_DIST
+from apps.backend.app.config import FRONTEND_DIST, cors_allow_origin_regex
 from apps.backend.app.platform_api import router as platform_router
 from database.seed import seed
 from database.session import init_db, session_scope
@@ -29,10 +29,10 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Daymark", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Stampfill", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?|https://.*\.up\.railway\.app",
+    allow_origin_regex=cors_allow_origin_regex(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -74,8 +74,8 @@ else:
     @app.get("/")
     def root() -> dict:
         return {
-            "service": "daymark",
+            "service": "stampfill",
             "live_trading": False,
             "api": "/api/health",
-            "note": "Build apps/frontend (npm run build) to serve the desk from this process.",
+            "note": "API for Stampfill. Deploy the React desk on Vercel with VITE_API_BASE pointing here.",
         }
