@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart, type IChartApi, type ISeriesApi, type CandlestickData, type LineData, type UTCTimestamp } from "lightweight-charts";
 import { api, type BarsPayload } from "../api";
+import { normalizeSymbol, SUGGESTED_SYMBOLS } from "../symbols";
+import { SymbolPicker } from "./SymbolPicker";
 
 type Bar = {
   ts: Date;
@@ -12,14 +14,17 @@ type Bar = {
 };
 
 function parseBars(payload: BarsPayload): Bar[] {
-  return payload.bars.map((b) => ({
-    ts: new Date(b.ts),
-    open: +b.open,
-    high: +b.high,
-    low: +b.low,
-    close: +b.close,
-    volume: +b.volume,
-  }));
+  const rows = Array.isArray(payload?.bars) ? payload.bars : [];
+  return rows
+    .map((b) => ({
+      ts: new Date(b.ts),
+      open: +b.open,
+      high: +b.high,
+      low: +b.low,
+      close: +b.close,
+      volume: +b.volume,
+    }))
+    .filter((b) => Number.isFinite(b.open) && Number.isFinite(b.close) && !Number.isNaN(b.ts.getTime()));
 }
 
 function etMinutes(ts: Date): number {
@@ -72,12 +77,16 @@ function findBreakout(bars: Bar[], or: { high: number; volume: number } | null, 
   return null;
 }
 
-function sourceLabel(source: string): string {
-  if (source === "offline_demo" || source === "demo" || source === "demo_delayed" || source === "paper_sample") {
-    return "paper sample";
-  }
-  if (source === "alpaca" || source === "yahoo") return source;
-  return source;
+function isPublicSource(source: string | undefined): boolean {
+  const raw = (source || "").toLowerCase();
+  return raw === "yahoo" || raw === "alpaca" || raw === "stooq";
+}
+
+function sourceLabel(source: string | undefined): string {
+  const raw = (source || "").toLowerCase();
+  if (raw === "yahoo" || raw === "alpaca" || raw === "stooq") return raw;
+  if (!raw) return "unknown";
+  return "unavailable";
 }
 
 function toUnix(ts: Date): UTCTimestamp {
@@ -85,28 +94,29 @@ function toUnix(ts: Date): UTCTimestamp {
 }
 
 export function OrbChart({
-  symbol = "SPY",
+  symbol = "",
   height = 360,
   compact = false,
+  onSymbolChange,
+  options,
 }: {
   symbol?: string;
   height?: number;
   compact?: boolean;
+  onSymbolChange?: (symbol: string) => void;
+  options?: string[];
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const vwapRef = useRef<ISeriesApi<"Line"> | null>(null);
-  const [meta, setMeta] = useState("Loading…");
+  const [meta, setMeta] = useState("Enter a ticker");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sym, setSym] = useState(symbol.toUpperCase());
-  const [draft, setDraft] = useState(symbol.toUpperCase());
+  const [sym, setSym] = useState(normalizeSymbol(symbol, ""));
 
   useEffect(() => {
-    const next = symbol.toUpperCase();
-    setSym(next);
-    setDraft(next);
+    setSym(normalizeSymbol(symbol, ""));
   }, [symbol]);
 
   useEffect(() => {
@@ -159,12 +169,31 @@ export function OrbChart({
   }, [height]);
 
   async function load(nextSymbol = sym) {
+    const target = normalizeSymbol(nextSymbol, "");
+    if (!target) {
+      candleRef.current?.setData([]);
+      vwapRef.current?.setData([]);
+      candleRef.current?.setMarkers([]);
+      setError("");
+      setMeta("Enter a ticker to load public 5m bars");
+      return;
+    }
     setBusy(true);
     setError("");
-    setMeta(`Loading ${nextSymbol}…`);
+    setMeta(`Loading ${target}…`);
     try {
-      const payload = await api.bars(nextSymbol);
+      const payload = await api.bars(target);
       const bars = parseBars(payload);
+      const publicOk = isPublicSource(payload.source) && bars.length > 0;
+      if (!publicOk) {
+        candleRef.current?.setData([]);
+        vwapRef.current?.setData([]);
+        candleRef.current?.setMarkers([]);
+        const reason = payload.fallback_reason || `No public bars for ${target}`;
+        setMeta(reason);
+        setError(reason);
+        return;
+      }
       const or = openingRange(bars);
       const vwaps = sessionVwap(bars);
       const brk = findBreakout(bars, or, vwaps);
@@ -200,14 +229,10 @@ export function OrbChart({
       }
       chartRef.current?.timeScale().fitContent();
 
-      const parts = [
-        `${bars.length} RTH 5m bars`,
-        `source: ${sourceLabel(payload.source)}`,
-      ];
+      const parts = [`${bars.length} RTH 5m bars`, `source: ${sourceLabel(payload.source)}`];
       if (or) parts.push(`OR ${or.low.toFixed(2)}–${or.high.toFixed(2)}`);
       if (brk) parts.push(`breakout @ ${brk.bar.close.toFixed(2)}`);
       else parts.push("no qualifying breakout yet");
-      if (payload.fallback_reason) parts.push("offline sample fallback");
       setMeta(parts.join(" · "));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Chart failed");
@@ -217,46 +242,37 @@ export function OrbChart({
     }
   }
 
+  function selectSymbol(next: string) {
+    const normalized = normalizeSymbol(next, "");
+    setSym(normalized);
+    onSymbolChange?.(normalized);
+  }
+
   useEffect(() => {
     void load(sym);
   }, [sym]);
+
+  const pickerOptions = options?.length ? options : [...SUGGESTED_SYMBOLS];
 
   return (
     <section className={`panel orb-chart${compact ? " compact" : ""}`}>
       {!compact && (
         <div className="split">
           <div>
-            <p className="kicker">ORB · any symbol</p>
+            <p className="kicker">ORB · public bars</p>
             <h2>{sym} chart</h2>
           </div>
-          <form
-            className="row"
-            style={{ marginTop: 0 }}
-            onSubmit={(event) => {
-              event.preventDefault();
-              const next = draft.trim().toUpperCase() || "SPY";
-              setDraft(next);
-              setSym(next);
-            }}
-          >
-            <label className="chart-symbol">
-              Symbol
-              <input
-                value={draft}
-                maxLength={12}
-                onChange={(event) => setDraft(event.target.value.toUpperCase())}
-                aria-label="Chart symbol"
-              />
-            </label>
-            <button className="btn primary" type="submit" disabled={busy}>
+          <div className="symbol-picker-row">
+            <SymbolPicker value={sym} onChange={selectSymbol} options={pickerOptions} id="orb-chart-symbol" />
+            <button className="btn primary" type="button" disabled={busy} onClick={() => void load(sym)}>
               {busy ? "Loading…" : "Load 5m bars"}
             </button>
-          </form>
+          </div>
         </div>
       )}
       {compact && (
         <div className="split" style={{ marginBottom: 10 }}>
-          <span className="label">{sym} ORB</span>
+          <SymbolPicker value={sym} onChange={selectSymbol} options={pickerOptions} id={`orb-compact-${sym}`} />
           <button className="btn" type="button" disabled={busy} onClick={() => void load(sym)}>
             {busy ? "…" : "Refresh"}
           </button>

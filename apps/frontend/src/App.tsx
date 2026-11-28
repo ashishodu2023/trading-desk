@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { api, Dashboard as DashboardData } from "./api";
-import { money, pnlClass, signed } from "./format";
+import { cashLabel, equityLabel, hasLiveBalances, pnlLabel } from "./balances";
+import { pnlClass } from "./format";
 import { Tick } from "./components/Tick";
 import { useVisibleInterval } from "./hooks/useVisibleInterval";
 import { Approvals } from "./pages/Approvals";
@@ -61,25 +62,28 @@ function Tape() {
   }, 12_000);
 
   const account = data?.account;
-  const feedSource = data?.feed.source;
-  const publicFeed = feedSource === "yahoo" || feedSource === "alpaca";
+  const liveBalances = hasLiveBalances(account);
+  const feedSource = (data?.feed.source || "").toLowerCase();
+  const liveFeed = feedSource === "yahoo" || feedSource === "alpaca" || feedSource === "stooq";
+  const tapeTitle = liveFeed ? `PUBLIC · ${feedSource.toUpperCase()}` : "FEED · CHECK SOURCE";
   return (
     <header className="tape">
       <div>
-        <b>{publicFeed ? `MARKET · ${feedSource.toUpperCase()}` : "DELAYED"}</b>
+        <b>{tapeTitle}</b>
         <p>
           {data ? `${data.feed.timezone} · ${data.feed.session} · ${data.feed.session_label}` : "Stampfill"}
           {" · "}
-          {(data?.feed.disclaimer ?? "Delayed quotes. Not a live entitled feed.").replace(/\bDemo\b/gi, "Delayed")}
+          {data?.feed.disclaimer ?? "Public market data when available. Not a guaranteed entitled feed."}
         </p>
       </div>
       <div className="book-pills">
-        <span className="pill">Equity <Tick value={account ? money(account.equity) : "—"} /></span>
-        <span className="pill">Cash <Tick value={account ? money(account.cash) : "—"} /></span>
-        <span className={`pill ${account ? pnlClass(account.today_pnl) : ""}`}>
-          P&L <Tick value={account ? signed(account.today_pnl) : "—"} />
+        <span className="pill">Equity <Tick value={equityLabel(account)} /></span>
+        <span className="pill">Cash <Tick value={cashLabel(account)} /></span>
+        <span className={`pill ${liveBalances && account?.today_pnl ? pnlClass(account.today_pnl) : ""}`}>
+          P&L <Tick value={pnlLabel(account)} />
         </span>
         <span className="pill hot">Approval required</span>
+        <span className="pill">{liveBalances ? "Broker connected" : "Connect broker"}</span>
       </div>
     </header>
   );
@@ -103,6 +107,9 @@ export function App() {
           ))}
         </nav>
         <p className="fine">A signal never places an order.</p>
+        <a className="site-link" href="https://stampfill.com" target="_blank" rel="noreferrer">
+          stampfill.com
+        </a>
       </aside>
       <main className="main">
         <Tape />
@@ -120,6 +127,11 @@ export function App() {
           {view === "brokers" && <Brokers />}
           {view === "audit" && <Audit />}
         </div>
+        <footer className="site-footer">
+          <a href="https://stampfill.com" target="_blank" rel="noreferrer">
+            stampfill.com
+          </a>
+        </footer>
       </main>
     </div>
   );

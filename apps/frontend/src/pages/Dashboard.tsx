@@ -1,26 +1,41 @@
 import { useCallback, useState } from "react";
 import { api, Dashboard as DashboardData } from "../api";
+import { cashLabel, connectHint, equityLabel, hasLiveBalances, pnlLabel } from "../balances";
 import { Tick } from "../components/Tick";
-import { EmptyState, ErrorBanner } from "../components/States";
 import { useVisibleInterval } from "../hooks/useVisibleInterval";
+import { EmptyState, ErrorBanner } from "../components/States";
 import { money, pnlClass, signed, shares } from "../format";
+
+function brokerStatusLabel(status: string | undefined, connected?: boolean): string {
+  const raw = (status || "").toLowerCase();
+  if (raw === "paper") return connected === false ? "not connected" : "connected";
+  if (raw === "ready" || raw === "reachable") return "ready";
+  if (raw === "connected") return "connected";
+  if (raw === "not_connected") return "not connected";
+  if (!raw) return "—";
+  return raw.includes("paper") ? (connected === false ? "not connected" : "ready") : status || "—";
+}
 
 export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  async function load() {
     try {
       setData(await api.dashboard());
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Dashboard failed");
     }
+  }
+
+  const refresh = useCallback(() => {
+    void load();
   }, []);
 
   useVisibleInterval(() => {
-    void load();
+    refresh();
   }, 12_000);
 
   async function runCycle() {
@@ -43,11 +58,14 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
       await load();
       onOpenApprovals();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ORB sample propose failed");
+      setError(err instanceof Error ? err.message : "ORB propose failed");
     } finally {
       setBusy(false);
     }
   }
+
+  const live = hasLiveBalances(data?.account);
+  const hint = connectHint(data?.account);
 
   return (
     <section>
@@ -70,23 +88,29 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
       </div>
       <ErrorBanner message={error} />
       {!data && !error && <EmptyState title="Loading desk" detail="Fetching account, positions, and broker registry." />}
-      {!data && error && <EmptyState title="Dashboard unavailable" detail="The desk could not load. Check the API, then refresh." />}
+      {!live && data && (
+        <EmptyState title="Connect broker" detail="Account equity and cash stay blank until Alpaca credentials connect and real balances load." />
+      )}
       <div className="grid">
         <article className="card">
           <span className="label">Account equity</span>
-          <strong><Tick value={data ? money(data.account.equity) : "—"} /></strong>
+          <strong><Tick value={data ? equityLabel(data.account) : "—"} /></strong>
+          {!live && <p className="note">{hint}</p>}
         </article>
         <article className="card">
           <span className="label">Cash</span>
-          <strong><Tick value={data ? money(data.account.cash) : "—"} /></strong>
+          <strong><Tick value={data ? cashLabel(data.account) : "—"} /></strong>
+          {!live && <p className="note">{hint}</p>}
         </article>
         <article className="card">
           <span className="label">Today P&L</span>
-          <strong className={data ? pnlClass(data.account.today_pnl) : ""}><Tick value={data ? signed(data.account.today_pnl) : "—"} /></strong>
+          <strong className={live && data?.account.today_pnl ? pnlClass(data.account.today_pnl) : ""}>
+            <Tick value={data ? pnlLabel(data.account) : "—"} />
+          </strong>
         </article>
         <article className="card">
-          <span className="label">Local book</span>
-          <strong>{data?.broker.connected ? "Connected" : "—"}</strong>
+          <span className="label">Broker status</span>
+          <strong>{brokerStatusLabel(data?.broker?.status, data?.broker?.connected)}</strong>
         </article>
       </div>
       <div className="stack">
@@ -98,7 +122,7 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
             </button>
           </div>
           {data && data.positions.length === 0 && (
-            <EmptyState title="Flat book" detail="Approve a proposal to open a position. Nothing here is a live order." />
+            <EmptyState title="Flat book" detail="Approve a proposal to open a position. A signal never places an order." />
           )}
           {data && data.positions.length > 0 && (
             <table>
@@ -129,9 +153,9 @@ export function Dashboard({ onOpenApprovals }: { onOpenApprovals: () => void }) 
           <span className="label">Broker registry</span>
           <div className="registry" style={{ marginTop: 10 }}>
             {data?.registry.map((broker) => (
-              <span key={broker.id} className={broker.status === "connected" ? "on" : ""}>
-                {broker.label} · {broker.status}
-                {broker.live_trading ? " · live" : ""}
+              <span key={broker.id} className={broker.status === "connected" || broker.status === "ready" ? "on" : ""}>
+                {broker.label} · {brokerStatusLabel(broker.status)}
+                {broker.live_trading ? " · live data" : ""}
               </span>
             ))}
           </div>

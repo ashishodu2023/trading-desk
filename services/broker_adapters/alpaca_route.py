@@ -27,11 +27,11 @@ def send_approved_to_alpaca_paper(session: Session, proposal_id: int, presented_
         return {
             "ok": False,
             "code": "NOT_APPROVED",
-            "message": "A person has to approve this proposal before it can go to Alpaca paper.",
+            "message": "A person has to approve this proposal before it can go to Alpaca.",
             "live_trading": False,
         }
     if not credentials_configured():
-        return {"ok": False, "code": "NOT_CONNECTED", "message": "Paper credentials are not set.", "live_trading": False}
+        return {"ok": False, "code": "NOT_CONNECTED", "message": "Alpaca credentials are not set.", "live_trading": False}
 
     feed = refresh_feed(session)
     quote = latest_quote(session, proposal.instrument_id)
@@ -41,7 +41,7 @@ def send_approved_to_alpaca_paper(session: Session, proposal_id: int, presented_
     profile = session.get(RiskProfile, proposal.risk_profile_id)
     instrument = session.get(Instrument, proposal.instrument_id)
     if account is None or profile is None or instrument is None:
-        return {"ok": False, "code": "NOT_FOUND", "message": "The paper account is missing.", "live_trading": False}
+        return {"ok": False, "code": "NOT_FOUND", "message": "The account is missing.", "live_trading": False}
 
     fresh = D(quote.ask) if proposal.side == "BUY" else D(quote.bid)
     snapshot = snapshot_for(session, account, proposal.instrument_id, feed)
@@ -87,4 +87,4 @@ def send_approved_to_alpaca_paper(session: Session, proposal_id: int, presented_
     except BrokerNotConnected as exc:
         return {"ok": False, "code": "NOT_CONNECTED", "message": str(exc), "live_trading": False}
     session.commit()
-    return {"ok": True, "code": "ALPACA_PAPER", "message": "Sent to Alpaca paper.", "order": order, "live_trading": False}
+    return {"ok": True, "code": "ALPACA_READY", "message": "Sent to Alpaca.", "order": order, "live_trading": False}

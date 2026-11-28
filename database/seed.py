@@ -24,7 +24,8 @@ from services.strategies.catalog import SHARED_CONFIG, STRATEGY_LIBRARY
 from services.util import q_money, q_pct, utcnow
 
 DEMO_EMAIL = "demo@paper.local"
-STARTING_CASH = Decimal("100000.0000")
+STARTING_CASH = Decimal("0.0000")
+LEGACY_SEEDED_CASH = Decimal("100000.0000")
 
 
 def _ensure_instruments(session: Session) -> None:
@@ -130,7 +131,7 @@ def seed(session: Session) -> None:
         session.flush()
         account = Account(
             user_id=user.id,
-            name="Paper",
+            name="Stampfill",
             currency="USD",
             cash=q_money(STARTING_CASH),
             sod_equity=q_money(STARTING_CASH),
@@ -156,6 +157,15 @@ def seed(session: Session) -> None:
         session.flush()
     else:
         account = session.query(Account).filter_by(user_id=user.id).one()
+        # Rename legacy "Paper" books and clear the old $100k seed when still flat.
+        from database.models import Position
+
+        if account.name == "Paper":
+            open_qty = session.query(Position).filter_by(account_id=account.id).count()
+            if open_qty == 0 and q_money(account.sod_equity) == q_money(LEGACY_SEEDED_CASH):
+                account.cash = q_money(STARTING_CASH)
+                account.sod_equity = q_money(STARTING_CASH)
+            account.name = "Stampfill"
     _ensure_instruments(session)
     _ensure_strategies(session)
     _ensure_model(session)

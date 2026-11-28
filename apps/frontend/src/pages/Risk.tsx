@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, RiskState } from "../api";
+import { cashLabel, connectHint, equityLabel, exposureLabel, hasLiveBalances, pnlLabel } from "../balances";
 import { EmptyState, ErrorBanner } from "../components/States";
-import { money } from "../format";
 
 export function Risk() {
   const [state, setState] = useState<RiskState | null>(null);
@@ -31,8 +31,10 @@ export function Risk() {
   }
 
   if (!state) {
-    return error ? <ErrorBanner message={error} /> : <EmptyState title="Loading risk" detail="Reading the paper account controls." />;
+    return error ? <ErrorBanner message={error} /> : <EmptyState title="Loading risk" detail="Reading the account controls." />;
   }
+
+  const live = hasLiveBalances(state.account);
 
   return (
     <section>
@@ -43,22 +45,24 @@ export function Risk() {
         </div>
       </header>
       <ErrorBanner message={error} />
+      {!live && <EmptyState title="Connect broker" detail="Risk dollars stay blank until real broker balances load." />}
       <div className="metrics">
         <div>
           <span>Equity</span>
-          <strong>{money(state.account.equity)}</strong>
+          <strong>{equityLabel(state.account)}</strong>
+          {!live && <p className="note">{connectHint(state.account)}</p>}
         </div>
         <div>
           <span>Cash</span>
-          <strong>{money(state.account.cash)}</strong>
+          <strong>{cashLabel(state.account)}</strong>
         </div>
         <div>
           <span>Gross exposure</span>
-          <strong>{money(state.account.gross_exposure ?? "0")}</strong>
+          <strong>{exposureLabel(state.account)}</strong>
         </div>
         <div>
           <span>Today P&amp;L</span>
-          <strong>{money(state.account.today_pnl)}</strong>
+          <strong>{pnlLabel(state.account)}</strong>
         </div>
       </div>
       <article className="card">
@@ -68,8 +72,8 @@ export function Risk() {
         </p>
         <p className="muted">{state.note}</p>
         <p className="muted">
-          Buying power is this paper account only. Exposure is the sum of absolute position values and is not netted
-          across brokers. Emergency liquidation stays off.
+          Buying power follows the connected broker account. Exposure is the sum of absolute position values and is not
+          netted across brokers. Emergency liquidation stays off.
         </p>
         <div className="row">
           <button onClick={() => void act(api.pause)}>Pause new entries</button>

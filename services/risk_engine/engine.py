@@ -176,10 +176,10 @@ def evaluate(intent: RiskIntent, snapshot: AccountSnapshot, profile: ProfileView
         reasons.append(
             _warn(
                 "DEMO_DELAYED_FEED",
-                "Quote is synthetic paper data marked delayed, not a live entitled feed.",
+                "Quote is synthetic or delayed, not a live entitled feed.",
             )
         )
-    elif snapshot.feed in {"yahoo", "alpaca"}:
+    elif snapshot.feed in {"yahoo", "alpaca", "stooq"}:
         reasons.append(
             _warn(
                 "PUBLIC_MARKET_DATA",

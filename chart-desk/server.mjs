@@ -49,7 +49,7 @@ async function yahooBars(symbol) {
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}` +
     `?interval=5m&range=1d&includePrePost=false`;
   const res = await fetch(url, {
-    headers: { "User-Agent": "daymark-chart-desk/0.1" },
+    headers: { "User-Agent": "stampfill-chart-desk/0.1" },
   });
   if (!res.ok) throw new Error(`yahoo HTTP ${res.status}`);
   const json = await res.json();
@@ -137,5 +137,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Daymark chart desk at http://${HOST}:${PORT}`);
+  console.log(`Stampfill chart desk at http://${HOST}:${PORT}`);
 });

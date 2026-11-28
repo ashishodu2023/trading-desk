@@ -345,7 +345,7 @@ def alpaca_paper_order(body: AlpacaPaperOrderIn, session: Session = Depends(get_
 
 @router.post("/orb/demo-propose")
 def orb_demo_propose(session: Session = Depends(get_db)) -> dict:
-    """Run the offline ORB sample and mint a hashed approval-desk proposal."""
+    """Run the offline Stampfill ORB demo and mint a hashed approval-desk proposal."""
     payload = run_orb_demo_to_proposal(session)
     proposal = payload.get("proposal") or {}
     from apps.backend.app.api import _proposal_payload, _symbol_map
@@ -375,17 +375,18 @@ def chart_desk_info(symbol: str = "SPY") -> dict:
     }
 
 
+
 @router.get("/bars")
-def chart_bars(symbol: str = "SPY") -> dict:
-    """5m RTH bars for the in-app ORB chart (any symbol; Yahoo with offline fallback)."""
+def chart_bars(symbol: str = "") -> dict:
+    """5m RTH bars for any US ticker (Yahoo → Alpaca → Stooq; labeled source)."""
     from services.chart_bars import load_bars
     from services.market_data.symbols import normalize_symbol
 
-    cleaned = normalize_symbol(symbol, default="SPY")
+    cleaned = normalize_symbol(symbol, default=None)
     if cleaned is None:
         raise HTTPException(
-            status_code=422,
-            detail={"code": "INVALID_SYMBOL", "message": "Symbol must be a ticker like SPY or BRK.B."},
+            status_code=400,
+            detail={"code": "SYMBOL_REQUIRED", "message": "Pass ?symbol=TICKER"},
         )
     try:
         return load_bars(cleaned)
@@ -394,6 +395,39 @@ def chart_bars(symbol: str = "SPY") -> dict:
             status_code=422,
             detail={"code": "INVALID_SYMBOL", "message": str(err)},
         ) from err
+
+
+@router.get("/quote")
+def public_quote(symbol: str = "") -> dict:
+    """Single-symbol public quote for typed tickers (Yahoo → Alpaca → Stooq)."""
+    from services.market_data.public_feed import fetch_latest_quotes
+    from services.market_data.symbols import normalize_symbol
+    from services.util import q_money
+
+    cleaned = normalize_symbol(symbol, default=None)
+    if cleaned is None:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "SYMBOL_REQUIRED", "message": "Pass ?symbol=TICKER"},
+        )
+    try:
+        rows, source = fetch_latest_quotes([cleaned])
+    except Exception as err:  # noqa: BLE001
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "QUOTE_UNAVAILABLE", "message": str(err)},
+        ) from err
+    row = rows.get(cleaned)
+    if row is None:
+        raise HTTPException(status_code=404, detail={"code": "QUOTE_UNAVAILABLE", "message": f"No quote for {cleaned}"})
+    return {
+        "symbol": cleaned,
+        "bid": format(q_money(row["bid"]), "f"),
+        "ask": format(q_money(row["ask"]), "f"),
+        "last": format(q_money(row["last"]), "f"),
+        "source": str(row.get("source") or source),
+        "as_of": row.get("as_of"),
+    }
 
 
 @router.post("/cycles/targeted")

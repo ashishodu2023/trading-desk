@@ -27,8 +27,9 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState({ quantity: "", stop_price: "", target_price: "" });
   const [busy, setBusy] = useState(false);
+  const [chartSymbol, setChartSymbol] = useState("");
 
-  const load = useCallback(async () => {
+  async function load() {
     try {
       const payload = await api.proposals();
       setRows(payload.proposals);
@@ -37,11 +38,11 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load proposals");
     }
-  }, []);
+  }
 
   useVisibleInterval(() => {
     void load();
-  }, 5_000);
+  }, 8_000);
 
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
@@ -83,12 +84,12 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
       const id = result.proposal?.proposal_id;
       setReceipt(
         result.ok
-          ? `ORB paper sample minted proposal ${id ?? "—"}${result.chart_url ? ` · chart ${result.chart_url}` : ""}. Approve still required before any paper fill.`
-          : result.orb?.reason || "ORB sample did not mint a proposal.",
+          ? `ORB minted proposal ${id ?? "—"}${result.chart_url ? ` · chart ${result.chart_url}` : ""}. Approve still required before any fill.`
+          : result.orb?.reason || "ORB did not mint a proposal.",
       );
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ORB sample propose failed");
+      setError(err instanceof Error ? err.message : "ORB propose failed");
     } finally {
       setBusy(false);
     }
@@ -100,12 +101,9 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
     try {
       const result = await api.approve(proposal.id, proposal.proposal_hash);
       const fill = result.order?.avg_fill_price ? money(result.order.avg_fill_price) : "—";
-      const pnl = result.account ? money(result.account.today_pnl) : "—";
-      setReceipt(
-        `Paper fill ${result.order?.client_order_id ?? ""} at ${fill}. Cash ${
-          result.account ? money(result.account.cash) : "—"
-        }. Today P&L ${pnl}.`,
-      );
+      const cash = result.account?.cash != null ? money(result.account.cash) : "—";
+      const pnl = result.account?.today_pnl != null ? money(result.account.today_pnl) : "—";
+      setReceipt(`Fill ${result.order?.client_order_id ?? ""} at ${fill}. Cash ${cash}. Today P&L ${pnl}.`);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Approve failed");
@@ -120,7 +118,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
     setError("");
     try {
       await api.reject(proposal.id, proposal.proposal_hash);
-      setReceipt("Proposal rejected. No paper order was created.");
+      setReceipt("Proposal rejected. No order was created.");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Reject failed");
@@ -146,13 +144,15 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
 
   const open = rows.filter((row) => row.status === "pending" || row.status === "blocked");
   const history = rows.filter((row) => row.status !== "pending" && row.status !== "blocked");
+  const focusSymbol = open[0]?.symbol || chartSymbol;
+  const historyDecisions = history.filter((row) => row.status === "approved" || row.status === "rejected");
 
   return (
     <section>
       <div className="page-head">
         <div>
           <h1>Approval center</h1>
-          <p>Approve, reject, and edit are separate actions. Approve rechecks the hash, the clock, the quote, and risk before a paper fill.</p>
+          <p>Approve, reject, and edit are separate actions. Approve rechecks the hash, the clock, the quote, and risk before a fill.</p>
         </div>
         <div className="row" style={{ marginTop: 0 }}>
           <button className="btn" disabled={busy} onClick={() => void runOrbDemo()}>
@@ -172,7 +172,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
           </button>
         </div>
       )}
-      <OrbChart symbol={open[0]?.symbol || "SPY"} height={280} compact />
+      {focusSymbol ? <OrbChart symbol={focusSymbol} onSymbolChange={setChartSymbol} height={280} compact /> : null}
       <div className="stack">
         {open.length === 0 && (
           <EmptyState
@@ -193,7 +193,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                   <span className="badge quiet">
                     {proposal.quote?.source && !["demo_delayed", "paper_sample", "offline_demo"].includes(proposal.quote.source)
                       ? `Quote · ${proposal.quote.source}`
-                      : "Delayed"}
+                      : "Quote unavailable"}
                   </span>
                   {expired && <span className="stamp">EXPIRED</span>}
                   {blocked && !expired && <span className="stamp">BLOCKED</span>}
@@ -206,9 +206,13 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                   <div className="fact">
                     <span>Bid / ask / last{proposal.quote?.source ? ` · ${proposal.quote.source}` : ""}</span>
                     <b>
-                      {proposal.quote
+                      {proposal.quote &&
+                      proposal.quote.source &&
+                      !["demo_delayed", "paper_sample", "offline_demo"].includes(proposal.quote.source)
                         ? `${money(proposal.quote.bid)} / ${money(proposal.quote.ask)} / ${money(proposal.quote.last)}`
-                        : "—"}
+                        : proposal.quote
+                          ? "—"
+                          : money(proposal.reference_price)}
                     </b>
                   </div>
                   <div className="fact">
@@ -227,7 +231,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                 <div className="reasons">
                   {proposal.risk_reasons.map((reason) => (
                     <p key={reason.code} className={`reason ${reason.severity}`}>
-                      {reason.code === "DEMO_DELAYED_FEED" ? "DELAYED_FEED" : reason.code}: {reason.message}
+                      {reason.code === "DEMO_DELAYED_FEED" ? "SYNTHETIC_FEED" : reason.code}: {reason.message}
                     </p>
                   ))}
                 </div>
@@ -271,12 +275,14 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                 <button className="edit-toggle" disabled={busy} onClick={() => (editing === proposal.id ? setEditing(null) : openEdit(proposal))}>
                   {editing === proposal.id ? "Close editor" : "Edit terms"}
                 </button>
-                <p className="note">Approval is idempotent. A second click will not create another paper order.</p>
+                <p className="note">Approval is idempotent. A second click will not create another order.</p>
               </div>
             </article>
           );
         })}
-        {history.length > 0 && (
+        {historyDecisions.length === 0 ? (
+          <EmptyState title="No recent decisions" detail="Approved and rejected proposals will appear here after a human decision." />
+        ) : (
           <section className="panel table-wrap">
             <h2>Recent decisions</h2>
             <table>
@@ -289,12 +295,12 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
                 </tr>
               </thead>
               <tbody>
-                {history.map((proposal) => (
+                {historyDecisions.map((proposal) => (
                   <tr key={proposal.id}>
                     <td>
                       {proposal.symbol} {proposal.side}
                     </td>
-                    <td>{proposal.status === "expired" ? <span className="stamp">EXPIRED</span> : proposal.status}</td>
+                    <td>{proposal.status}</td>
                     <td>{proposal.risk_outcome}</td>
                     <td>{shares(proposal.quantity)}</td>
                   </tr>

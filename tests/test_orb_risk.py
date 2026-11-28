@@ -1,4 +1,4 @@
-"""Risk gate tests for Daymark ORB."""
+"""Risk gate tests for Stampfill ORB."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""ORB signal rule tests for Daymark."""
+"""ORB signal rule tests for Stampfill."""
 
 from __future__ import annotations
 

@@ -30,11 +30,12 @@ class PaperBroker:
 
     def capabilities(self) -> dict:
         return {
-            "broker": self.name,
+            "broker": "local",
             "connected": True,
             "live_trading": False,
             "can_submit_live": False,
             "status": "connected",
+            "mode": "ready",
             "asset_classes": ["equity", "etf", "option", "future", "forex", "crypto"],
         }
 

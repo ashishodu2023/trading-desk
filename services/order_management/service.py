@@ -18,8 +18,7 @@ def dispatch_paper(session, proposal, quote) -> dict:
         raise LiveTradingDisabled("New entries are halted. This did not liquidate the position.")
     adapter = get_adapter("paper", session, proposal.account_id)
     caps = adapter.capabilities()
-    # Local book only: broker id must be paper, live off, and connected (no paper status label).
-    if caps.get("live_trading") or caps.get("broker") != "paper" or not caps.get("connected"):
+    if caps.get("live_trading") or caps.get("broker") not in {"paper", "local"} or caps.get("status") not in {"connected", "ready"}:
         raise LiveTradingDisabled("Order dispatch refused: live trading is disabled.")
     return adapter.submit_order(
         {

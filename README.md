@@ -1,6 +1,8 @@
 # Stampfill
 
-[Stampfill](https://stampfill.com) is one product: an opening-range breakout (ORB) paper bot, a Node ORB chart desk, and a React approval desk that share the same identity. Strategies can suggest trades. A person must approve the exact hashed proposal before the local paper book fills. Live broker orders stay off.
+**[stampfill.com](https://stampfill.com)**
+
+[Stampfill](https://stampfill.com) is one product: an opening-range breakout (ORB) paper bot, a Node ORB chart desk, and a React approval desk that share the same identity. Strategies can suggest trades. A person must approve the exact hashed proposal before the local book fills. Live broker orders stay off.
 
 This is not financial advice. You can lose money, including everything deposited in a broker or agent account.
 
@@ -10,8 +12,8 @@ This is not financial advice. You can lose money, including everything deposited
 2. Stampfill ORB signals are bridged into the approval desk as hashed, risk-checked proposals (status `pending`).
 3. The risk engine returns `PASS`, `PASS_WITH_WARNING`, `REJECT`, or `HALT_NEW_ENTRIES`.
 4. You approve that exact unexpired hash. Stampfill rechecks the quote and the risk rules.
-5. Only then does the local paper book fill. Reject and edit are separate. An edit recomputes the hash and runs risk again.
-6. Optional: after approval, send the same hash to **Alpaca paper** from Brokers. Live hosts are refused.
+5. Only then does the local book fill. Reject and edit are separate. An edit recomputes the hash and runs risk again.
+6. Optional: after approval, send the same hash to **Alpaca** from Brokers. Live hosts are refused.
 
 Autonomous live trading is not enabled.
 
@@ -44,11 +46,11 @@ npm run dev
 
 Open http://127.0.0.1:5173. Vite proxies `/api` to port 8000. Brand: **Stampfill** ([stampfill.com](https://stampfill.com)).
 
-Markets / Charts / Approvals prefer public market data: Alpaca Data API when `ALPACA_API_KEY` + `ALPACA_SECRET_KEY` are set (optional `ALPACA_DATA_BASE_URL`, default `https://data.alpaca.markets`), otherwise Yahoo. Paper-sample quotes are used only if the public API fails. This path never submits live orders.
+Markets / Charts / Approvals pull public bars and quotes in this order: **Yahoo** → **Alpaca** Data API (when `ALPACA_API_KEY` + `ALPACA_SECRET_KEY` are set; optional `ALPACA_DATA_BASE_URL`, default `https://data.alpaca.markets`) → **Stooq**. Each response is labeled with its source. This path never submits live orders.
 
 ### 3. ORB chart desk (port 4173)
 
-From the repo root (with the API optional — chart uses Alpaca/Yahoo with offline fallback):
+From the repo root (with the API optional — chart uses Yahoo → Alpaca → Stooq):
 
 ```bash
 npm install
@@ -99,14 +101,14 @@ Edit limits in `config/strategy.json`. `"mode"` stays `"paper"` until you delibe
 
 Bring your own keys. Do not commit them. The Brokers page saves keys under `data/broker_credentials.json` (gitignored).
 
-- **Stampfill paper book** — always available after human approval; no keys.
-- **Alpaca** — paper only. Enter keys in the UI or set `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, and `ALPACA_PAPER_BASE_URL=https://paper-api.alpaca.markets`. Live host `api.alpaca.markets` is refused. Sending a paper order still requires an approved proposal plus a fresh risk check.
+- **Stampfill local book** — always available after human approval; no keys. Status shows connected/ready.
+- **Alpaca** — practice host only. Enter keys in the UI or set `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, and `ALPACA_PAPER_BASE_URL=https://paper-api.alpaca.markets`. Live host `api.alpaca.markets` is refused. Sending an order still requires an approved proposal plus a fresh risk check.
 - **IBKR, Schwab, OANDA, Coinbase, Kraken** — save keys + connectivity test stubs. No live API calls.
 - **Robinhood MCP** — stub + MCP probe (`python -m bot check`). Connectivity tests never place orders.
 
 ## Approval desk markets
 
-Stampfill seeds real US equity and ETF symbols (SPY, QQQ, IWM, AAPL, MSFT, NVDA, TSLA, AMZN, META, GOOGL, plus GLD/GDX for pairs) with a $100,000 paper account. Desk risk: 0.25% new-position risk, 1% daily loss, 10% max order notional, 50% max gross exposure. Shorts and leverage are off. Pause and kill switch block new risk-increasing paper orders; they do not liquidate.
+Stampfill seeds real US equity and ETF symbols (SPY, QQQ, IWM, AAPL, MSFT, NVDA, TSLA, AMZN, META, GOOGL, plus GLD/GDX for pairs). Account equity/cash in the desk stay blank until a broker (Alpaca) connects with real balances. Desk risk: 0.25% new-position risk, 1% daily loss, 10% max order notional, 50% max gross exposure. Shorts and leverage are off. Pause and kill switch block new risk-increasing orders; they do not liquidate.
 
 ## Postgres (local optional)
 
@@ -189,9 +191,11 @@ Local frontend without Vercel: leave `VITE_API_BASE` unset so Vite proxies `/api
 - `Dockerfile` / `railway.json` — Railway API image
 - `apps/frontend/vercel.json` — Vercel SPA settings
 - `services/orb_bridge/` — ORB signal → hashed proposal
-- `services/` — market feed, strategies, risk, approvals, paper + Alpaca paper adapters
+- `services/` — market feed, strategies, risk, approvals, local + Alpaca adapters
 - `database/` — SQLAlchemy models, seed, migrations
-- `tests/` — including ORB → proposal → approve → paper fill
+- `tests/` — including ORB → proposal → approve → local fill
 - `.cursor/mcp.json` — Robinhood MCP endpoint (optional)
 
 Pages: Dashboard, Markets, Signals, Charts, Approvals, Orders, Portfolio, Risk, Strategies, Backtest, Brokers, Audit.
+
+Site: [stampfill.com](https://stampfill.com)

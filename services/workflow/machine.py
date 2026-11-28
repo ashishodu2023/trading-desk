@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from database.models import Instrument, TradeProposal
+from database.models import TradeProposal
 from services.util import as_utc, utcnow
 from services.workflow.stages import run_state_machine
 
@@ -27,8 +27,10 @@ def run_cycle(session: Session, strategy_key: str | None = None, symbol: str | N
     session.flush()
     query = session.query(TradeProposal).filter(TradeProposal.status.in_(OPEN_STATUSES))
     if symbol:
-        instrument = session.query(Instrument).filter_by(symbol=symbol).one_or_none()
-        if instrument is None:
+        from services.market_data.instruments import ensure_instrument, normalize_symbol
+
+        sym = normalize_symbol(symbol)
+        if not sym:
             return {
                 "reused": False,
                 "proposal_id": None,
@@ -38,6 +40,7 @@ def run_cycle(session: Session, strategy_key: str | None = None, symbol: str | N
                 "stopped_reason": "unknown_symbol",
                 "backend": BACKEND,
             }
+        instrument = ensure_instrument(session, sym)
         query = query.filter(TradeProposal.instrument_id == instrument.id)
     current = query.order_by(TradeProposal.id.desc()).first() if symbol or strategy_key is None else None
     if current is not None and strategy_key is None:

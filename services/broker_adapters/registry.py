@@ -73,11 +73,12 @@ def list_brokers(paper_connected: bool = True) -> list[dict]:
     alpaca_ready = credentials_configured()
     rows = [
         {
-            "id": "paper",
+            "id": "local",
             "status": "connected" if paper_connected else "not_connected",
+            "connected": bool(paper_connected),
             "live_trading": False,
             "label": "Stampfill local book",
-            "mode": "local",
+            "mode": "ready",
         }
     ]
     for name in NOT_CONNECTED:
@@ -92,15 +93,16 @@ def list_brokers(paper_connected: bool = True) -> list[dict]:
             "supports_key_entry": True,
         }
         if name == "alpaca":
-            row["mode"] = "paper"
+            row["mode"] = "ready"
             row["credentials"] = alpaca_ready or saved
+            row["status"] = "ready" if (alpaca_ready or saved) else "not_connected"
             row["message"] = (
-                "Paper credentials are set. Open Broker connections to reach the paper account."
+                "Credentials are set. Test to load balances, positions, and quotes."
                 if (alpaca_ready or saved)
-                else "Paper credentials are not set"
+                else "Enter API key, secret, and optional base URL to connect."
             )
         elif name == "robinhood":
-            row["mode"] = "paper"
+            row["mode"] = "ready"
             row["message"] = "Robinhood MCP stub. Connectivity test probes MCP only."
         else:
             row["mode"] = "stub"
@@ -114,13 +116,10 @@ def list_brokers(paper_connected: bool = True) -> list[dict]:
 
 
 def get_adapter(name: str, session: Session, account_id: int):
-    cleaned = (name or "").strip().lower()
-    if not cleaned:
-        return UnavailableBroker("missing")
-    if cleaned == "paper":
+    if name in {"paper", "local"}:
         adapter = PaperBroker(session, account_id)
         adapter.connect()
         return adapter
-    if cleaned == "alpaca" and credentials_configured():
+    if name == "alpaca" and credentials_configured():
         return AlpacaPaperBroker()
-    return UnavailableBroker(cleaned)
+    return UnavailableBroker(name)

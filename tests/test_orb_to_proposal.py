@@ -56,6 +56,12 @@ def test_cli_demo_proposes_into_desk(tmp_path, monkeypatch):
     init_db()
     with session_scope() as session:
         seed(session)
+        from database.models import Account
+        from services.util import q_money
+
+        account = session.query(Account).one()
+        account.cash = q_money("100000")
+        account.sod_equity = q_money("100000")
     config = load_strategy()
     result = demo_session(Decimal("10000"), config, propose=True)
     assert result["product"] == "Stampfill"
