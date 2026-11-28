@@ -239,6 +239,8 @@ export const api = {
       chart_url?: string;
       live_trading: boolean;
     }>("/api/orb/demo-propose", { method: "POST" }),
+  bars: (symbol: string) =>
+    request<BarsPayload>(`/api/bars?symbol=${encodeURIComponent(symbol)}`),
   backtests: () => request<{ backtests: BacktestRow[] }>("/api/backtests"),
   runBacktest: (strategyKey: string, symbol: string) =>
     request<BacktestResult>(`/api/backtests?strategy_key=${encodeURIComponent(strategyKey)}&symbol=${encodeURIComponent(symbol)}`, {
@@ -308,6 +310,13 @@ export type AlpacaPaper = {
   message: string;
   account: { cash?: string; equity?: string; buying_power?: string; status?: string } | null;
   positions: { symbol: string; quantity: string; market_value?: string; unrealized_pnl?: string }[];
+};
+
+export type BarsPayload = {
+  symbol: string;
+  source: string;
+  bars: { ts: string; open: number; high: number; low: number; close: number; volume: number }[];
+  fallback_reason?: string;
 };
 
 export type BacktestRow = {

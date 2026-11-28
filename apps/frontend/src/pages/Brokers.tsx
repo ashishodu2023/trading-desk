@@ -95,7 +95,7 @@ export function Brokers() {
         </div>
         {chartUrl ? (
           <a className="btn" href={chartUrl} target="_blank" rel="noreferrer">
-            Open chart desk
+            Standalone chart desk
           </a>
         ) : null}
       </header>

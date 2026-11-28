@@ -6,6 +6,7 @@ import { Approvals } from "./pages/Approvals";
 import { Audit } from "./pages/Audit";
 import { Backtest } from "./pages/Backtest";
 import { Brokers } from "./pages/Brokers";
+import { Charts } from "./pages/Charts";
 import { Dashboard } from "./pages/Dashboard";
 import { Markets } from "./pages/Markets";
 import { Orders } from "./pages/Orders";
@@ -18,6 +19,7 @@ export type View =
   | "dashboard"
   | "markets"
   | "signals"
+  | "charts"
   | "approvals"
   | "orders"
   | "portfolio"
@@ -31,6 +33,7 @@ const LINKS: { id: View; label: string }[] = [
   { id: "dashboard", label: "Dashboard" },
   { id: "markets", label: "Markets" },
   { id: "signals", label: "Signals" },
+  { id: "charts", label: "Charts" },
   { id: "approvals", label: "Approvals" },
   { id: "orders", label: "Orders" },
   { id: "portfolio", label: "Portfolio" },
@@ -111,6 +114,7 @@ export function App() {
           {view === "dashboard" && <Dashboard onOpenApprovals={() => setView("approvals")} />}
           {view === "markets" && <Markets />}
           {view === "signals" && <Signals />}
+          {view === "charts" && <Charts />}
           {view === "approvals" && <Approvals onViewOrders={() => setView("orders")} />}
           {view === "orders" && <Orders />}
           {view === "portfolio" && <Positions />}

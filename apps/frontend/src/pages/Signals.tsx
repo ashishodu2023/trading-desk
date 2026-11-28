@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, Signal } from "../api";
+import { OrbChart } from "../components/OrbChart";
 import { EmptyState, ErrorBanner } from "../components/States";
 import { money, shares, when } from "../format";
 
@@ -45,6 +46,7 @@ export function Signals() {
         </button>
       </div>
       <ErrorBanner message={error} />
+      <OrbChart symbol={rows[0]?.symbol || "SPY"} height={280} compact />
       <div className="stack">
         {rows.length === 0 && (
           <EmptyState title="No signals" detail="A strategy writes an idea here. It does not place an order." />

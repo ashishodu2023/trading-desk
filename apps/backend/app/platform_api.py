@@ -363,8 +363,17 @@ def chart_desk_info(symbol: str = "SPY") -> dict:
         "chart_desk_url": CHART_DESK_URL,
         "symbol_url": chart_url(symbol),
         "react_desk_url": "http://127.0.0.1:5173",
+        "embedded_chart": True,
         "live_trading": False,
     }
+
+
+@router.get("/bars")
+def chart_bars(symbol: str = "SPY") -> dict:
+    """5m RTH bars for the in-app ORB chart (Yahoo with offline paper-sample fallback)."""
+    from services.chart_bars import load_bars
+
+    return load_bars(symbol)
 
 
 @router.post("/cycles/targeted")

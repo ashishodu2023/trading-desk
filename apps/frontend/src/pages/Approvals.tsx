@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, Proposal } from "../api";
 import { Countdown } from "../components/Countdown";
+import { OrbChart } from "../components/OrbChart";
 import { EmptyState, ErrorBanner } from "../components/States";
 import { money, shares } from "../format";
 
@@ -171,6 +172,7 @@ export function Approvals({ onViewOrders }: { onViewOrders: () => void }) {
           </button>
         </div>
       )}
+      <OrbChart symbol={open[0]?.symbol || "SPY"} height={280} compact />
       <div className="stack">
         {open.length === 0 && (
           <EmptyState

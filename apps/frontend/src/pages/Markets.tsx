@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, MarketRow } from "../api";
+import { OrbChart } from "../components/OrbChart";
 import { EmptyState, ErrorBanner } from "../components/States";
 import { money } from "../format";
 
@@ -7,6 +8,7 @@ export function Markets() {
   const [rows, setRows] = useState<MarketRow[]>([]);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [focus, setFocus] = useState("SPY");
 
   useEffect(() => {
     api
@@ -14,6 +16,8 @@ export function Markets() {
       .then((payload) => {
         setRows(payload.markets);
         setNote(payload.feed);
+        const firstEquity = payload.markets.find((row) => row.asset_class === "equity" || row.asset_class === "etf");
+        if (firstEquity) setFocus(firstEquity.symbol);
       })
       .catch((err: Error) => setError(err.message));
   }, []);
@@ -27,6 +31,7 @@ export function Markets() {
         </div>
       </header>
       <ErrorBanner message={error} />
+      <OrbChart symbol={focus} height={300} compact />
       {rows.length === 0 && !error && <EmptyState title="No markets" detail="The market catalog has not loaded." />}
       <p className="muted">{note.replace(/\b[Dd]emo\b/g, "paper")}</p>
       <div className="table-wrap">
@@ -43,7 +48,7 @@ export function Markets() {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.symbol}>
+            <tr key={row.symbol} className={row.symbol === focus ? "is-focus" : ""} onClick={() => setFocus(row.symbol)} style={{ cursor: "pointer" }}>
               <td>
                 {row.symbol}
                 <div className="muted">{row.name}</div>
