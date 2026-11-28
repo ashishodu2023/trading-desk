@@ -382,11 +382,17 @@ def chart_bars(symbol: str = "") -> dict:
     from services.chart_bars import load_bars
     from services.market_data.symbols import normalize_symbol
 
-    cleaned = normalize_symbol(symbol, default=None)
-    if cleaned is None:
+    raw = (symbol or "").strip()
+    if not raw:
         raise HTTPException(
             status_code=400,
             detail={"code": "SYMBOL_REQUIRED", "message": "Pass ?symbol=TICKER"},
+        )
+    cleaned = normalize_symbol(raw, default=None)
+    if cleaned is None:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_SYMBOL", "message": "Symbol must be a ticker like SPY or BRK.B."},
         )
     try:
         return load_bars(cleaned)
@@ -404,11 +410,17 @@ def public_quote(symbol: str = "") -> dict:
     from services.market_data.symbols import normalize_symbol
     from services.util import q_money
 
-    cleaned = normalize_symbol(symbol, default=None)
-    if cleaned is None:
+    raw = (symbol or "").strip()
+    if not raw:
         raise HTTPException(
             status_code=400,
             detail={"code": "SYMBOL_REQUIRED", "message": "Pass ?symbol=TICKER"},
+        )
+    cleaned = normalize_symbol(raw, default=None)
+    if cleaned is None:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_SYMBOL", "message": "Symbol must be a ticker like SPY or BRK.B."},
         )
     try:
         rows, source = fetch_latest_quotes([cleaned])

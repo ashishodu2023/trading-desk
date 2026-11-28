@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, Proposal } from "../api";
 import { Countdown } from "../components/Countdown";
 import { OrbChart } from "../components/OrbChart";

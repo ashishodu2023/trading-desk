@@ -59,7 +59,7 @@ def synthesize_bars(symbol: str = "SPY") -> dict[str, Any]:
         l = round(min(o, c) - 0.05, 2)
         bars.append(mk(hh, mm, o, h, l, c, 90000))
         price = c
-    return {"symbol": symbol.upper(), "source": "paper_sample", "bars": bars}
+    return {"symbol": symbol.upper(), "source": "paper_sample", "bars": bars, "live_quote": False}
 
 
 def yahoo_bars(symbol: str) -> dict[str, Any]:

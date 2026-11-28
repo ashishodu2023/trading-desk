@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api, Dashboard, Position } from "../api";
 import { cashLabel, connectHint, equityLabel, hasLiveBalances, pnlLabel } from "../balances";
 import { Tick } from "../components/Tick";
@@ -10,34 +10,27 @@ export function Positions() {
   const [rows, setRows] = useState<Position[]>([]);
   const [account, setAccount] = useState<Dashboard["account"] | null>(null);
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const payload = await api.positions();
-        if (!cancelled) {
-          setRows(payload.positions);
-          setAccount(payload.account);
-          setError("");
-        }
-      } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Positions failed");
-      }
+  async function load() {
+    try {
+      const payload = await api.positions();
+      setRows(payload.positions);
+      setAccount(payload.account);
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Positions failed");
+    } finally {
+      setLoaded(true);
     }
-    void load();
-    const timer = window.setInterval(() => void load(), 3000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, []);
+  }
 
   useVisibleInterval(() => {
     void load();
   }, 12_000);
 
   const live = hasLiveBalances(account);
+  const hint = connectHint(account);
 
   return (
     <section>
@@ -51,52 +44,47 @@ export function Positions() {
           </p>
         </div>
       </div>
-      {!live && <EmptyState title="Connect broker" detail="Portfolio dollars appear only after Alpaca credentials connect." />}
-      <div className="metrics">
-        <div>
-          <span>Equity</span>
+      <ErrorBanner message={error} />
+      <div className="grid">
+        <article className="card">
+          <span className="label">Account equity</span>
           <strong><Tick value={equityLabel(account)} /></strong>
-          {!live && <p className="note">{connectHint(account)}</p>}
-        </div>
-        <div>
-          <span>Cash</span>
+          {!live && <p className="note">{hint}</p>}
+        </article>
+        <article className="card">
+          <span className="label">Cash</span>
           <strong><Tick value={cashLabel(account)} /></strong>
-        </div>
-        <div>
-          <span>Today P&amp;L</span>
+          {!live && <p className="note">{hint}</p>}
+        </article>
+        <article className="card">
+          <span className="label">Today P&amp;L</span>
           <strong className={live && account?.today_pnl ? pnlClass(account.today_pnl) : ""}>
             <Tick value={pnlLabel(account)} />
           </strong>
-        </div>
+        </article>
       </div>
-      <ErrorBanner message={error} />
       <section className="panel table-wrap">
-        {rows.length === 0 && <EmptyState title="No open positions" detail="The book is flat." />}
+        {loaded && rows.length === 0 && <EmptyState title="No open positions" detail="The book is flat." />}
+        {!loaded && !error && <EmptyState title="Loading portfolio" detail="Reading open positions." />}
         {rows.length > 0 && (
           <table>
             <thead>
               <tr>
                 <th>Symbol</th>
-                <th>Class</th>
                 <th>Qty</th>
                 <th>Avg</th>
                 <th>Mark</th>
-                <th>Value</th>
                 <th>Unrealized</th>
-                <th>Realized</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.symbol}>
                   <td>{row.symbol}</td>
-                  <td>{row.asset_class ?? "—"}</td>
                   <td>{shares(row.quantity)}</td>
                   <td>{money(row.avg_price)}</td>
                   <td>{money(row.mark)}</td>
-                  <td>{money(row.market_value)}</td>
                   <td className={pnlClass(row.unrealized_pnl)}>{signed(row.unrealized_pnl)}</td>
-                  <td className={pnlClass(row.realized_pnl)}>{signed(row.realized_pnl)}</td>
                 </tr>
               ))}
             </tbody>

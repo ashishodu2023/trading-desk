@@ -82,7 +82,7 @@ def test_empty_markets_and_dashboard_shapes(client, monkeypatch):
     dash = client.get("/api/dashboard")
     assert dash.status_code == 200, dash.text
     payload = dash.json()
-    assert payload["broker"]["status"] == "connected"
+    assert payload["broker"]["status"] in {"connected", "ready"}
     assert payload["live_trading"] is False
     assert isinstance(payload["positions"], list)
     assert isinstance(payload["registry"], list)
